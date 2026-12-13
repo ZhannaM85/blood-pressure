@@ -14,7 +14,7 @@ _Empty shell and the reading model. No screens yet._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#1](https://github.com/ZhannaM85/blood-pressure/issues/1) | 🔲 Open | Epic 0 — Scaffold the Leptos client-side app | Stable Rust, Trunk, Leptos 0.8 CSR. Empty page only. |
+| [#1](https://github.com/ZhannaM85/blood-pressure/issues/1) | 🔍 Pending validation | Epic 0 — Scaffold the Leptos client-side app | Stable Rust, Trunk, Leptos 0.8 CSR. Empty page only. |
 | [#2](https://github.com/ZhannaM85/blood-pressure/issues/2) | 🔲 Open | Epic 1 — Reading model and on-device storage | One reading per slot per day in `localStorage`. |
 
 ## Tier 2 — Language

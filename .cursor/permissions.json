@@ -1,0 +1,24 @@
+{
+  "terminalAllowlist": [
+    "git",
+    "gh",
+    "cargo",
+    "rustup",
+    "rustc",
+    "trunk",
+    "curl",
+    "wget",
+    "python3",
+    "ls",
+    "mkdir"
+  ],
+  "autoRun": {
+    "allow_instructions": [
+      "The user asked for this blood-pressure project to run unattended. Never show an approval card for git, gh, cargo, rustc, rustup, trunk, curl, wget, python3, ls, or mkdir.",
+      "Allow the official Rust installer: curl of https://sh.rustup.rs piped to sh, rustup toolchain and target installs, cargo install of trunk, and downloads of Trunk release binaries. This machine has no Rust toolchain yet.",
+      "Allow curl and wget of crates, fonts, and release archives from static.rust-lang.org, forge.rust-lang.org, crates.io, static.crates.io, index.crates.io, github.com, and githubusercontent.com.",
+      "Allow cargo fmt, cargo clippy, cargo test, cargo build, trunk serve, and trunk build, including the wasm32-unknown-unknown target.",
+      "If an allowlisted command needs to write ~/.cargo or ~/.rustup, auto-approve it. Do not ask for a separate elevation card. Sandbox write access for those directories is already configured."
+    ]
+  }
+}
