@@ -3,9 +3,18 @@ use leptos::prelude::*;
 use crate::i18n::{Dict, Locale};
 use crate::store;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Panel {
+    Today,
+    History,
+    Export,
+}
+
 #[component]
 pub fn App() -> impl IntoView {
     let book = RwSignal::new(store::load());
+    let editing = RwSignal::new(false);
+    let panel = RwSignal::new(Panel::Today);
     let locale = Memo::new(move |_| {
         Locale::from_setting(book.get().settings.locale.as_deref()).unwrap_or_else(detect_locale)
     });
@@ -48,6 +57,54 @@ pub fn App() -> impl IntoView {
                 </div>
             </header>
             <p class="sub">{move || dict.get().format_date(&today_iso())}</p>
+            <div class="switch" role="group">
+                <button
+                    type="button"
+                    aria-pressed=move || (!editing.get()).to_string()
+                    on:click=move |_| editing.set(false)
+                >
+                    {move || dict.get().view}
+                </button>
+                <button
+                    type="button"
+                    aria-pressed=move || editing.get().to_string()
+                    on:click=move |_| editing.set(true)
+                >
+                    {move || dict.get().edit}
+                </button>
+            </div>
+            <nav class="tabs">
+                <button
+                    type="button"
+                    aria-pressed=move || (panel.get() == Panel::Today).to_string()
+                    on:click=move |_| panel.set(Panel::Today)
+                >
+                    {move || dict.get().today}
+                </button>
+                <button
+                    type="button"
+                    aria-pressed=move || (panel.get() == Panel::History).to_string()
+                    on:click=move |_| panel.set(Panel::History)
+                >
+                    {move || dict.get().history}
+                </button>
+                <button
+                    type="button"
+                    aria-pressed=move || (panel.get() == Panel::Export).to_string()
+                    on:click=move |_| panel.set(Panel::Export)
+                >
+                    {move || dict.get().export_tab}
+                </button>
+            </nav>
+            <Show when=move || panel.get() == Panel::Today>
+                <p class="empty">{move || dict.get().today}</p>
+            </Show>
+            <Show when=move || panel.get() == Panel::History>
+                <p class="empty">{move || dict.get().history}</p>
+            </Show>
+            <Show when=move || panel.get() == Panel::Export>
+                <p class="empty">{move || dict.get().export_tab}</p>
+            </Show>
         </main>
     }
 }
