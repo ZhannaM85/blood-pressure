@@ -14,8 +14,8 @@ _Empty shell and the reading model. No screens yet._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| | 🔲 Open | Epic 0 — Scaffold the Leptos client-side app | Stable Rust, Trunk, Leptos 0.8 CSR. Empty page only. |
-| | 🔲 Open | Epic 1 — Reading model and on-device storage | One reading per slot per day in `localStorage`. |
+| [#1](https://github.com/ZhannaM85/blood-pressure/issues/1) | 🔲 Open | Epic 0 — Scaffold the Leptos client-side app | Stable Rust, Trunk, Leptos 0.8 CSR. Empty page only. |
+| [#2](https://github.com/ZhannaM85/blood-pressure/issues/2) | 🔲 Open | Epic 1 — Reading model and on-device storage | One reading per slot per day in `localStorage`. |
 
 ## Tier 2 — Language
 
@@ -23,32 +23,32 @@ _Every later screen takes its copy from this dictionary._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| | 🔲 Open | Epic 2 — English and Russian | Phone-language default. EN / RU in the header. |
+| [#3](https://github.com/ZhannaM85/blood-pressure/issues/3) | 🔲 Open | Epic 2 — English and Russian | Phone-language default. EN / RU in the header. |
 
 ## Tier 3 — Today
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| | 🔲 Open | Epic 3 — Mobile shell with View and Edit | One column, three panels, no deep links. |
-| | 🔲 Open | Epic 4 — Four daily slots | Type, correct, clear. “2 of 4 today”. |
+| [#4](https://github.com/ZhannaM85/blood-pressure/issues/4) | 🔲 Open | Epic 3 — Mobile shell with View and Edit | One column, three panels, no deep links. |
+| [#5](https://github.com/ZhannaM85/blood-pressure/issues/5) | 🔲 Open | Epic 4 — Four daily slots | Type, correct, clear. “2 of 4 today”. |
 
 ## Tier 4 — Review
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| | 🔲 Open | Epic 5 — History grouped by day | Newest first. Empty slot is a dash. |
-| | 🔲 Open | Epic 6 — Seven-day average, home target, and status | Default target under 130 and under 80. Disclaimer in both languages. |
+| [#6](https://github.com/ZhannaM85/blood-pressure/issues/6) | 🔲 Open | Epic 5 — History grouped by day | Newest first. Empty slot is a dash. |
+| [#7](https://github.com/ZhannaM85/blood-pressure/issues/7) | 🔲 Open | Epic 6 — Seven-day average, home target, and status | Default target under 130 and under 80. Disclaimer in both languages. |
 
 ## Tier 5 — Handoff
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| | 🔲 Open | Epic 7 — PDF export in the active language | 7, 14, or 30 days. Embedded Cyrillic font. |
-| | 🔲 Open | Epic 8 — JSON backup and restore | Safety copy. Pages never stores readings. |
+| [#8](https://github.com/ZhannaM85/blood-pressure/issues/8) | 🔲 Open | Epic 7 — PDF export in the active language | 7, 14, or 30 days. Embedded Cyrillic font. |
+| [#9](https://github.com/ZhannaM85/blood-pressure/issues/9) | 🔲 Open | Epic 8 — JSON backup and restore | Safety copy. Pages never stores readings. |
 
 ## Tier 6 — Publish
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| | 🔲 Open | Epic 9 — Add to Home Screen | Manifest, standalone, light and dark. |
-| | 🔲 Open | Epic 10 — GitHub Pages deploy | `trunk build --release --public-url /blood-pressure/`. |
+| [#10](https://github.com/ZhannaM85/blood-pressure/issues/10) | 🔲 Open | Epic 9 — Add to Home Screen | Manifest, standalone, light and dark. |
+| [#11](https://github.com/ZhannaM85/blood-pressure/issues/11) | 🔲 Open | Epic 10 — GitHub Pages deploy | `trunk build --release --public-url /blood-pressure/`. |
