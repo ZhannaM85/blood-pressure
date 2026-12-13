@@ -4,6 +4,10 @@ Closed and cancelled rows from the historical backlog.
 
 **Active / open queue:** [../issues-priority.md](../issues-priority.md)
 
+## Parts
+
+- [Tiers 7+](./tiers-007-plus.md)
+
 ## Notes
 
 - Open statuses stay in the active file (🔲 Open, 🔍 Pending validation, 📋 Not started, 🟡 Partial).
