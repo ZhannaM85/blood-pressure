@@ -23,7 +23,7 @@ _Every later screen takes its copy from this dictionary._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#3](https://github.com/ZhannaM85/blood-pressure/issues/3) | 🔲 Open | Epic 2 — English and Russian | Phone-language default. EN / RU in the header. |
+| [#3](https://github.com/ZhannaM85/blood-pressure/issues/3) | 🔍 Pending validation | Epic 2 — English and Russian | Phone-language default. EN / RU in the header. |
 
 ## Tier 3 — Today
 
