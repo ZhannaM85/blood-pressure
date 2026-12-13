@@ -104,7 +104,7 @@ pub fn App() -> impl IntoView {
                 <Today book editing dict />
             </Show>
             <Show when=move || panel.get() == Panel::History>
-                <p class="empty">{move || dict.get().history}</p>
+                <History book editing dict />
             </Show>
             <Show when=move || panel.get() == Panel::Export>
                 <p class="empty">{move || dict.get().export_tab}</p>
@@ -123,6 +123,46 @@ fn Today(book: RwSignal<Book>, editing: RwSignal<bool>, dict: Memo<Dict>) -> imp
                 view! { <ReadingCard book date=today.clone() period=slot editing dict /> }
             })
             .collect_view()}
+    }
+}
+
+#[component]
+fn History(book: RwSignal<Book>, editing: RwSignal<bool>, dict: Memo<Dict>) -> impl IntoView {
+    let dates = Memo::new(move |_| book.get().dates_desc());
+    view! {
+        <Show
+            when=move || dates.get().is_empty()
+            fallback=move || {
+                dates
+                    .get()
+                    .into_iter()
+                    .map(|date| {
+                        let heading = date.clone();
+                        view! {
+                            <section class="day">
+                                <h2>{move || dict.get().format_date(&heading)}</h2>
+                                {SLOTS
+                                    .into_iter()
+                                    .map(|slot| {
+                                        view! {
+                                            <ReadingCard
+                                                book
+                                                date=date.clone()
+                                                period=slot
+                                                editing
+                                                dict
+                                            />
+                                        }
+                                    })
+                                    .collect_view()}
+                            </section>
+                        }
+                    })
+                    .collect_view()
+            }
+        >
+            <p class="empty">{move || dict.get().no_readings}</p>
+        </Show>
     }
 }
 
