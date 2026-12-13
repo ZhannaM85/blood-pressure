@@ -3,26 +3,32 @@
 A private, local-first log for four blood-pressure readings a day, in English
 and Russian. Bring a PDF to your doctor.
 
-No accounts. Readings stay on this phone.
+No accounts. Readings stay on this phone. GitHub Pages hosts the app and never
+sees the log. Changing phones without a JSON backup loses the readings.
 
 > **Four readings a day. A PDF when you need it.**
 
-## Status
+**Live app:** [zhannam85.github.io/blood-pressure](https://zhannam85.github.io/blood-pressure/)
 
-The work queue is the product. The app is not built yet.
+## On your phone
 
-**Repo:** [github.com/ZhannaM85/blood-pressure](https://github.com/ZhannaM85/blood-pressure)
+Open the site, then add it to the Home Screen. It follows the phone language
+(`ru` opens in Russian) and the phone light or dark setting. The EN/RU switch
+is remembered on the device.
 
-**Live app (after deploy):** [zhannam85.github.io/blood-pressure](https://zhannam85.github.io/blood-pressure/)
+## On this computer
 
-Start at [`docs/issues-priority.md`](docs/issues-priority.md).
+```sh
+trunk serve
+```
 
-## What it will do
+Then open [http://127.0.0.1:8080/](http://127.0.0.1:8080/).
 
-- Log morning, afternoon, evening, and night: systolic, diastolic, pulse, time, and a short note.
-- Switch between View and Edit.
-- Show a 7-day average and a quiet status against a home target.
-- Download a PDF for the last 7, 14, or 30 days, in the language you are using.
-- Download and restore a JSON backup. GitHub Pages never sees the readings.
+The published site is built with:
 
-The original scope is [`PROJECT_BRIEF.md`](PROJECT_BRIEF.md).
+```sh
+trunk build --release --public-url /blood-pressure/
+```
+
+The original scope is [`PROJECT_BRIEF.md`](PROJECT_BRIEF.md). What is still
+waiting for a look on the phone is [`docs/issues-priority.md`](docs/issues-priority.md).
