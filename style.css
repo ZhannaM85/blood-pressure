@@ -49,6 +49,12 @@ button:focus-visible, input:focus-visible {
   outline-offset: 2px;
 }
 
+.boot {
+  margin: 0;
+  padding: max(0.75rem, env(safe-area-inset-top)) 1rem 1.5rem;
+  font-size: 1.35rem;
+}
+
 .app {
   width: min(100%, 28rem);
   margin: 0 auto;

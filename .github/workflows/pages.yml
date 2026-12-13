@@ -31,7 +31,7 @@ jobs:
           wget -qO- https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin
 
       - name: Build
-        run: trunk build --release --public-url /blood-pressure/
+        run: trunk build --release --public-url /blood-pressure/ --no-sri true
 
       - run: touch dist/.nojekyll
 

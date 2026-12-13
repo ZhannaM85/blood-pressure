@@ -16,5 +16,20 @@
     <link data-trunk rel="copy-file" href="public/icon-192.png" />
     <link data-trunk rel="copy-file" href="public/icon-512.png" />
   </head>
-  <body></body>
+  <body>
+    <p id="boot" class="boot">Blood pressure</p>
+    <script>
+      window.addEventListener("TrunkApplicationStarted", function () {
+        var boot = document.getElementById("boot");
+        if (boot) boot.remove();
+      });
+      window.addEventListener("unhandledrejection", function (event) {
+        var boot = document.getElementById("boot");
+        if (!boot) return;
+        var reason = event.reason;
+        var message = reason && (reason.message || String(reason));
+        boot.textContent = message || "This page did not start.";
+      });
+    </script>
+  </body>
 </html>
