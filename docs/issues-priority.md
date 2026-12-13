@@ -52,3 +52,11 @@ _Every later screen takes its copy from this dictionary._
 |---|--------|-------|-------|
 | [#10](https://github.com/ZhannaM85/blood-pressure/issues/10) | 🔍 Pending validation | Epic 9 — Add to Home Screen | Manifest, standalone, light and dark. |
 | [#11](https://github.com/ZhannaM85/blood-pressure/issues/11) | 🔍 Pending validation | Epic 10 — GitHub Pages deploy | `trunk build --release --public-url /blood-pressure/`. |
+
+## Tier 7 — 13 Dec 2026
+
+_Live feedback. One day, one tier._
+
+| # | Status | Issue | Notes |
+|---|--------|-------|-------|
+| [#12](https://github.com/ZhannaM85/blood-pressure/issues/12) | 🔲 Open | Add an All choice to PDF export | Fourth button beside 7, 14, and 30 days. Every stored reading. |
