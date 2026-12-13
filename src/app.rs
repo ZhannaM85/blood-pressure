@@ -1,6 +1,7 @@
 use leptos::prelude::*;
 
 use crate::i18n::{Dict, Locale};
+use crate::model::{Book, Reading, SLOTS, Slot, validate};
 use crate::store;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -56,7 +57,10 @@ pub fn App() -> impl IntoView {
                     </button>
                 </div>
             </header>
-            <p class="sub">{move || dict.get().format_date(&today_iso())}</p>
+            <div class="sub">
+                <span>{move || dict.get().format_date(&today_iso())}</span>
+                <span>{move || dict.get().progress(logged_today(&book.get()))}</span>
+            </div>
             <div class="switch" role="group">
                 <button
                     type="button"
@@ -97,7 +101,7 @@ pub fn App() -> impl IntoView {
                 </button>
             </nav>
             <Show when=move || panel.get() == Panel::Today>
-                <p class="empty">{move || dict.get().today}</p>
+                <Today book editing dict />
             </Show>
             <Show when=move || panel.get() == Panel::History>
                 <p class="empty">{move || dict.get().history}</p>
@@ -109,11 +113,246 @@ pub fn App() -> impl IntoView {
     }
 }
 
+#[component]
+fn Today(book: RwSignal<Book>, editing: RwSignal<bool>, dict: Memo<Dict>) -> impl IntoView {
+    let today = today_iso();
+    view! {
+        {SLOTS
+            .into_iter()
+            .map(|slot| {
+                view! { <ReadingCard book date=today.clone() period=slot editing dict /> }
+            })
+            .collect_view()}
+    }
+}
+
+#[component]
+fn ReadingCard(
+    book: RwSignal<Book>,
+    date: String,
+    period: Slot,
+    editing: RwSignal<bool>,
+    dict: Memo<Dict>,
+) -> impl IntoView {
+    let date_key = date.clone();
+    let stored = Memo::new(move |_| book.get().reading(&date_key, period).cloned());
+    let sys = RwSignal::new(String::new());
+    let dia = RwSignal::new(String::new());
+    let pulse = RwSignal::new(String::new());
+    let time = RwSignal::new(String::new());
+    let note = RwSignal::new(String::new());
+    let error = RwSignal::new(String::new());
+    Effect::new(move |_| {
+        let current = stored.get();
+        sys.set(field(&current, |reading| reading.systolic.to_string()));
+        dia.set(field(&current, |reading| reading.diastolic.to_string()));
+        pulse.set(field(&current, |reading| {
+            reading
+                .pulse
+                .map(|pulse| pulse.to_string())
+                .unwrap_or_default()
+        }));
+        time.set(field(&current, |reading| reading.time.clone()));
+        note.set(field(&current, |reading| reading.note.clone()));
+        error.set(String::new());
+    });
+
+    let date_for_id = date.clone();
+    let id = move |kind: &str| format!("{kind}-{date_for_id}-{}", period.as_str());
+    let sys_id = id("sys");
+    let dia_id = id("dia");
+    let pulse_id = id("pulse");
+    let time_id = id("time");
+    let note_id = id("note");
+    let row_date = StoredValue::new(date);
+
+    view! {
+        <article class="card slot">
+            <h2>{move || dict.get().slot(period)}</h2>
+            <Show when=move || !editing.get() && stored.get().is_some()>
+                <p class="nums">
+                    {move || stored.get().map(|reading| reading.systolic.to_string()).unwrap_or_default()}
+                    "/"
+                    {move || stored.get().map(|reading| reading.diastolic.to_string()).unwrap_or_default()}
+                </p>
+                <p class="meta">
+                    {move || stored.get().and_then(|reading| reading.pulse.map(|pulse| pulse.to_string())).unwrap_or_else(|| "–".into())}
+                    " · "
+                    {move || stored.get().map(|reading| reading.time).unwrap_or_default()}
+                </p>
+                <p class="note">{move || stored.get().map(|reading| reading.note).unwrap_or_default()}</p>
+            </Show>
+            <Show when=move || !editing.get() && stored.get().is_none()>
+                <p class="empty">{move || dict.get().not_logged}</p>
+            </Show>
+            <Show when=move || editing.get()>
+                <div class="fields">
+                    <label for=sys_id.clone()>
+                        {move || dict.get().systolic}
+                        <input
+                            id=sys_id.clone()
+                            type="text"
+                            inputmode="numeric"
+                            prop:value=move || sys.get()
+                            on:input=move |event| sys.set(event_target_value(&event))
+                        />
+                    </label>
+                    <label for=dia_id.clone()>
+                        {move || dict.get().diastolic}
+                        <input
+                            id=dia_id.clone()
+                            type="text"
+                            inputmode="numeric"
+                            prop:value=move || dia.get()
+                            on:input=move |event| dia.set(event_target_value(&event))
+                        />
+                    </label>
+                    <label for=pulse_id.clone()>
+                        {move || dict.get().pulse}
+                        <input
+                            id=pulse_id.clone()
+                            type="text"
+                            inputmode="numeric"
+                            prop:value=move || pulse.get()
+                            on:input=move |event| pulse.set(event_target_value(&event))
+                        />
+                    </label>
+                    <label for=time_id.clone()>
+                        {move || dict.get().time}
+                        <input
+                            id=time_id.clone()
+                            type="time"
+                            prop:value=move || time.get()
+                            on:input=move |event| time.set(event_target_value(&event))
+                        />
+                    </label>
+                    <label class="wide" for=note_id.clone()>
+                        {move || dict.get().note}
+                        <input
+                            id=note_id.clone()
+                            type="text"
+                            maxlength="200"
+                            placeholder=move || dict.get().note_placeholder
+                            prop:value=move || note.get()
+                            on:input=move |event| note.set(event_target_value(&event))
+                        />
+                    </label>
+                </div>
+                <p class="error">{move || error.get()}</p>
+                <div class="actions">
+                    <button
+                        class="primary"
+                        type="button"
+                        on:click=move |_| save_reading(
+                            book, dict, error, row_date, period, sys, dia, pulse, time, note,
+                        )
+                    >
+                        {move || dict.get().save}
+                    </button>
+                    <Show when=move || stored.get().is_some()>
+                        <button type="button" on:click=move |_| clear_reading(book, row_date, period, error)>
+                            {move || dict.get().clear}
+                        </button>
+                    </Show>
+                </div>
+            </Show>
+        </article>
+    }
+}
+
+fn save_reading(
+    book: RwSignal<Book>,
+    dict: Memo<Dict>,
+    error: RwSignal<String>,
+    date: StoredValue<String>,
+    slot: Slot,
+    sys: RwSignal<String>,
+    dia: RwSignal<String>,
+    pulse: RwSignal<String>,
+    time: RwSignal<String>,
+    note: RwSignal<String>,
+) {
+    let Some(systolic) = sys.get().trim().parse::<u16>().ok() else {
+        error.set(dict.get().bad_reading.to_string());
+        return;
+    };
+    let Some(diastolic) = dia.get().trim().parse::<u16>().ok() else {
+        error.set(dict.get().bad_reading.to_string());
+        return;
+    };
+    let pulse_value = match pulse.get().trim() {
+        "" => None,
+        text => match text.parse::<u16>() {
+            Ok(value) => Some(value),
+            Err(_) => {
+                error.set(dict.get().bad_reading.to_string());
+                return;
+            }
+        },
+    };
+    if !validate(systolic, diastolic, pulse_value) {
+        error.set(dict.get().bad_reading.to_string());
+        return;
+    }
+    let entered = time.get();
+    let clock = if entered.len() >= 5 {
+        entered.chars().take(5).collect()
+    } else {
+        now_hhmm()
+    };
+    let written: String = note.get().trim().chars().take(200).collect();
+    book.update(|book| {
+        book.upsert(Reading {
+            date: date.get_value(),
+            slot,
+            systolic,
+            diastolic,
+            pulse: pulse_value,
+            time: clock,
+            note: written,
+        });
+    });
+    store::save(&book.get());
+    error.set(String::new());
+}
+
+fn clear_reading(
+    book: RwSignal<Book>,
+    date: StoredValue<String>,
+    slot: Slot,
+    error: RwSignal<String>,
+) {
+    book.update(|book| book.clear(&date.get_value(), slot));
+    store::save(&book.get());
+    error.set(String::new());
+}
+
+fn field(reading: &Option<Reading>, pick: impl Fn(&Reading) -> String) -> String {
+    reading.as_ref().map(pick).unwrap_or_default()
+}
+
+fn logged_today(book: &Book) -> usize {
+    let today = today_iso();
+    SLOTS
+        .iter()
+        .filter(|slot| book.reading(&today, **slot).is_some())
+        .count()
+}
+
 fn detect_locale() -> Locale {
     let russian = web_sys::window()
         .and_then(|window| window.navigator().language())
         .is_some_and(|language| language.to_lowercase().starts_with("ru"));
     if russian { Locale::Ru } else { Locale::En }
+}
+
+fn now_hhmm() -> String {
+    let date = js_sys::Date::new_0();
+    format!(
+        "{:02}:{:02}",
+        date.get_hours() as u32,
+        date.get_minutes() as u32
+    )
 }
 
 fn today_iso() -> String {
