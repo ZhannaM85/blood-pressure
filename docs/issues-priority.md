@@ -43,7 +43,7 @@ _Every later screen takes its copy from this dictionary._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#8](https://github.com/ZhannaM85/blood-pressure/issues/8) | 🔲 Open | Epic 7 — PDF export in the active language | 7, 14, or 30 days. Embedded Cyrillic font. |
+| [#8](https://github.com/ZhannaM85/blood-pressure/issues/8) | 🔍 Pending validation | Epic 7 — PDF export in the active language | 7, 14, or 30 days. Embedded Cyrillic font. |
 | [#9](https://github.com/ZhannaM85/blood-pressure/issues/9) | 🔲 Open | Epic 8 — JSON backup and restore | Safety copy. Pages never stores readings. |
 
 ## Tier 6 — Publish

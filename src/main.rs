@@ -1,6 +1,7 @@
 mod app;
 mod i18n;
 mod model;
+mod pdf;
 mod store;
 
 fn main() {
