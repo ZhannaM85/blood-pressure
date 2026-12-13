@@ -1,0 +1,10 @@
+# Issues Priority Archive
+
+Closed and cancelled rows from the historical backlog.
+
+**Active / open queue:** [../issues-priority.md](../issues-priority.md)
+
+## Notes
+
+- Open statuses stay in the active file (🔲 Open, 🔍 Pending validation, 📋 Not started, 🟡 Partial).
+- Everything else (Done, Closed, Won't fix) lives in this archive.
