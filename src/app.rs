@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 
 use crate::i18n::{Dict, Locale};
-use crate::model::{Book, Reading, SLOTS, Slot, validate};
+use crate::model::{Book, Reading, SLOTS, Slot, Status, average, status, validate};
 use crate::store;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -61,6 +61,7 @@ pub fn App() -> impl IntoView {
                 <span>{move || dict.get().format_date(&today_iso())}</span>
                 <span>{move || dict.get().progress(logged_today(&book.get()))}</span>
             </div>
+            <p class="disclaimer">{move || dict.get().disclaimer}</p>
             <div class="switch" role="group">
                 <button
                     type="button"
@@ -107,7 +108,7 @@ pub fn App() -> impl IntoView {
                 <History book editing dict />
             </Show>
             <Show when=move || panel.get() == Panel::Export>
-                <p class="empty">{move || dict.get().export_tab}</p>
+                <HomeTarget book dict />
             </Show>
         </main>
     }
@@ -116,7 +117,27 @@ pub fn App() -> impl IntoView {
 #[component]
 fn Today(book: RwSignal<Book>, editing: RwSignal<bool>, dict: Memo<Dict>) -> impl IntoView {
     let today = today_iso();
+    let today_for_average = today.clone();
     view! {
+        <p class="average">
+            {move || {
+                let dict = dict.get();
+                let readings = book.get().in_window(&today_for_average, 7);
+                match average(&readings) {
+                    Some(summary) => {
+                        let pulse = summary
+                            .pulse
+                            .map(|pulse| pulse.to_string())
+                            .unwrap_or_else(|| "–".into());
+                        format!(
+                            "{} {}/{} · {} {}",
+                            dict.average, summary.systolic, summary.diastolic, dict.pulse, pulse
+                        )
+                    }
+                    None => dict.no_readings.to_string(),
+                }
+            }}
+        </p>
         {SLOTS
             .into_iter()
             .map(|slot| {
@@ -210,7 +231,7 @@ fn ReadingCard(
         <article class="card slot">
             <h2>{move || dict.get().slot(period)}</h2>
             <Show when=move || !editing.get() && stored.get().is_some()>
-                <p class="nums">
+                <p class=move || tone_class(stored.get().as_ref(), &book.get())>
                     {move || stored.get().map(|reading| reading.systolic.to_string()).unwrap_or_default()}
                     "/"
                     {move || stored.get().map(|reading| reading.diastolic.to_string()).unwrap_or_default()}
@@ -219,6 +240,9 @@ fn ReadingCard(
                     {move || stored.get().and_then(|reading| reading.pulse.map(|pulse| pulse.to_string())).unwrap_or_else(|| "–".into())}
                     " · "
                     {move || stored.get().map(|reading| reading.time).unwrap_or_default()}
+                </p>
+                <p class=move || format!("flag {}", tone_name(stored.get().as_ref(), &book.get()))>
+                    {move || tone_label(dict.get(), stored.get().as_ref(), &book.get())}
                 </p>
                 <p class="note">{move || stored.get().map(|reading| reading.note).unwrap_or_default()}</p>
             </Show>
@@ -297,6 +321,101 @@ fn ReadingCard(
                 </div>
             </Show>
         </article>
+    }
+}
+
+#[component]
+fn HomeTarget(book: RwSignal<Book>, dict: Memo<Dict>) -> impl IntoView {
+    let target_sys = RwSignal::new(book.get_untracked().settings.target_systolic.to_string());
+    let target_dia = RwSignal::new(book.get_untracked().settings.target_diastolic.to_string());
+    let stored_target = Memo::new(move |_| {
+        let settings = book.get().settings;
+        (settings.target_systolic, settings.target_diastolic)
+    });
+    Effect::new(move |_| {
+        let (sys, dia) = stored_target.get();
+        target_sys.set(sys.to_string());
+        target_dia.set(dia.to_string());
+    });
+    let message = RwSignal::new(String::new());
+    let save_target = move |_| {
+        let sys = target_sys.get().trim().parse::<u16>().ok();
+        let dia = target_dia.get().trim().parse::<u16>().ok();
+        let (Some(sys), Some(dia)) = (sys, dia) else {
+            message.set(dict.get().bad_reading.to_string());
+            return;
+        };
+        if !(70..=250).contains(&sys) || !(40..=150).contains(&dia) || sys <= dia {
+            message.set(dict.get().bad_reading.to_string());
+            return;
+        }
+        message.set(String::new());
+        book.update(|book| {
+            book.settings.target_systolic = sys;
+            book.settings.target_diastolic = dia;
+        });
+        store::save(&book.get());
+    };
+
+    view! {
+        <section class="stack">
+            <h2>{move || dict.get().settings}</h2>
+            <label>
+                {move || format!("{} · {}", dict.get().target, dict.get().unit)}
+                <span class="fields">
+                    <input
+                        type="text"
+                        inputmode="numeric"
+                        aria-label=move || dict.get().systolic
+                        prop:value=move || target_sys.get()
+                        on:input=move |event| target_sys.set(event_target_value(&event))
+                        on:change=save_target
+                    />
+                    <input
+                        type="text"
+                        inputmode="numeric"
+                        aria-label=move || dict.get().diastolic
+                        prop:value=move || target_dia.get()
+                        on:input=move |event| target_dia.set(event_target_value(&event))
+                        on:change=save_target
+                    />
+                </span>
+            </label>
+            <p class="error">{move || message.get()}</p>
+        </section>
+    }
+}
+
+fn tone_name(reading: Option<&Reading>, book: &Book) -> &'static str {
+    match reading.map(|reading| {
+        status(
+            reading,
+            book.settings.target_systolic,
+            book.settings.target_diastolic,
+        )
+    }) {
+        Some(Status::VeryHigh) => "alert",
+        Some(Status::Above) => "above",
+        Some(Status::Ok) => "ok",
+        None => "",
+    }
+}
+
+fn tone_class(reading: Option<&Reading>, book: &Book) -> String {
+    format!("nums {}", tone_name(reading, book))
+}
+
+fn tone_label(dict: Dict, reading: Option<&Reading>, book: &Book) -> &'static str {
+    match reading.map(|reading| {
+        status(
+            reading,
+            book.settings.target_systolic,
+            book.settings.target_diastolic,
+        )
+    }) {
+        Some(Status::VeryHigh) => dict.very_high,
+        Some(Status::Above) => dict.above,
+        _ => "",
     }
 }
 
