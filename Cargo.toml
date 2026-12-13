@@ -8,6 +8,9 @@ description = "Local-first blood pressure log in English and Russian"
 [dependencies]
 leptos = { version = "0.8", features = ["csr"] }
 console_error_panic_hook = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+web-sys = { version = "0.3", features = ["Window", "Storage"] }
 
 [profile.release]
 opt-level = "z"

@@ -1,7 +1,11 @@
+mod model;
+mod store;
+
 use leptos::prelude::*;
 
 #[component]
 fn App() -> impl IntoView {
+    let _book = store::load();
     view! {
         <main class="app">
             <h1>"Blood pressure"</h1>
