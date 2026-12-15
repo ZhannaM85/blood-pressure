@@ -188,6 +188,7 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  min-width: 0;
   font-size: 0.85rem;
   color: var(--muted);
 }
@@ -196,11 +197,20 @@ h1 {
 
 input {
   width: 100%;
+  min-width: 0;
   min-height: 3rem;
+  height: 3rem;
   padding: 0.4rem 0.7rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
   background: var(--bg);
+}
+
+/* Mobile WebKit sizes type=time differently from text inputs. */
+input[type="time"] {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .actions {
