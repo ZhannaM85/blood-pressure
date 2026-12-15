@@ -59,8 +59,8 @@ _Live feedback. One day, one tier._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#12](https://github.com/ZhannaM85/blood-pressure/issues/12) | 🔲 Open | Add an All choice to PDF export | Fourth button beside 7, 14, and 30 days. Every stored reading. |
-| [#13](https://github.com/ZhannaM85/blood-pressure/issues/13) | 🔲 Open | Log a reading for a past day | Today starts on the phone's date. The date can move backward. No future days. |
+| [#12](https://github.com/ZhannaM85/blood-pressure/issues/12) | 🔍 Pending validation | Add an All choice to PDF export | Fourth button beside 7, 14, and 30 days. Every stored reading. |
+| [#13](https://github.com/ZhannaM85/blood-pressure/issues/13) | 🔍 Pending validation | Log a reading for a past day | Today starts on the phone's date. The date can move backward. No future days. |
 
 ## Tier 8 — 15 Dec 2026
 
@@ -68,5 +68,5 @@ _Live feedback. One day, one tier._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#15](https://github.com/ZhannaM85/blood-pressure/issues/15) | 🔲 Open | Time input size does not match other fields | Wider/shorter than Systolic, Diastolic, Pulse; should match grid. |
-| [#16](https://github.com/ZhannaM85/blood-pressure/issues/16) | 🔲 Open | Combine View and Edit into one page with per-slot actions | One Today page; pencil / save / trash per slot; keep laconic. |
+| [#15](https://github.com/ZhannaM85/blood-pressure/issues/15) | 🔍 Pending validation | Time input size does not match other fields | Wider/shorter than Systolic, Diastolic, Pulse; should match grid. |
+| [#16](https://github.com/ZhannaM85/blood-pressure/issues/16) | 🔍 Pending validation | Combine View and Edit into one page with per-slot actions | One Today page; pencil / save / trash per slot; keep laconic. |
