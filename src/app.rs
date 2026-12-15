@@ -14,7 +14,6 @@ enum Panel {
 #[component]
 pub fn App() -> impl IntoView {
     let book = RwSignal::new(store::load());
-    let editing = RwSignal::new(false);
     let panel = RwSignal::new(Panel::Today);
     let selected_date = RwSignal::new(today_iso());
     let locale = Memo::new(move |_| {
@@ -67,22 +66,6 @@ pub fn App() -> impl IntoView {
                 }}</span>
             </div>
             <p class="disclaimer">{move || dict.get().disclaimer}</p>
-            <div class="switch" role="group">
-                <button
-                    type="button"
-                    aria-pressed=move || (!editing.get()).to_string()
-                    on:click=move |_| editing.set(false)
-                >
-                    {move || dict.get().view}
-                </button>
-                <button
-                    type="button"
-                    aria-pressed=move || editing.get().to_string()
-                    on:click=move |_| editing.set(true)
-                >
-                    {move || dict.get().edit}
-                </button>
-            </div>
             <nav class="tabs">
                 <button
                     type="button"
@@ -107,10 +90,10 @@ pub fn App() -> impl IntoView {
                 </button>
             </nav>
             <Show when=move || panel.get() == Panel::Today>
-                <Today book editing selected_date dict />
+                <Today book selected_date dict />
             </Show>
             <Show when=move || panel.get() == Panel::History>
-                <History book editing dict />
+                <History book dict />
             </Show>
             <Show when=move || panel.get() == Panel::Export>
                 <PdfDownload book dict />
@@ -122,12 +105,7 @@ pub fn App() -> impl IntoView {
 }
 
 #[component]
-fn Today(
-    book: RwSignal<Book>,
-    editing: RwSignal<bool>,
-    selected_date: RwSignal<String>,
-    dict: Memo<Dict>,
-) -> impl IntoView {
+fn Today(book: RwSignal<Book>, selected_date: RwSignal<String>, dict: Memo<Dict>) -> impl IntoView {
     let today_for_average = today_iso();
     let shift = move |delta: i32| {
         let today = today_iso();
@@ -142,7 +120,11 @@ fn Today(
 
     view! {
         <div class="day-nav">
-            <button type="button" aria-label="Previous day" on:click=move |_| shift(-1)>
+            <button
+                type="button"
+                aria-label="Previous day"
+                on:click=move |_| shift(-1)
+            >
                 "‹"
             </button>
             <span class="day-label">{move || dict.get().format_date(&selected_date.get())}</span>
@@ -179,7 +161,15 @@ fn Today(
             SLOTS
                 .into_iter()
                 .map(|slot| {
-                    view! { <ReadingCard book date=date.clone() period=slot editing dict /> }
+                    view! {
+                        <ReadingCard
+                            book
+                            date=date.clone()
+                            period=slot
+                            can_edit=true
+                            dict
+                        />
+                    }
                 })
                 .collect_view()
         }}
@@ -187,7 +177,7 @@ fn Today(
 }
 
 #[component]
-fn History(book: RwSignal<Book>, editing: RwSignal<bool>, dict: Memo<Dict>) -> impl IntoView {
+fn History(book: RwSignal<Book>, dict: Memo<Dict>) -> impl IntoView {
     let dates = Memo::new(move |_| book.get().dates_desc());
     view! {
         <Show
@@ -209,7 +199,7 @@ fn History(book: RwSignal<Book>, editing: RwSignal<bool>, dict: Memo<Dict>) -> i
                                                 book
                                                 date=date.clone()
                                                 period=slot
-                                                editing
+                                                can_edit=false
                                                 dict
                                             />
                                         }
@@ -231,11 +221,12 @@ fn ReadingCard(
     book: RwSignal<Book>,
     date: String,
     period: Slot,
-    editing: RwSignal<bool>,
+    can_edit: bool,
     dict: Memo<Dict>,
 ) -> impl IntoView {
     let date_key = date.clone();
     let stored = Memo::new(move |_| book.get().reading(&date_key, period).cloned());
+    let editing = RwSignal::new(false);
     let sys = RwSignal::new(String::new());
     let dia = RwSignal::new(String::new());
     let pulse = RwSignal::new(String::new());
@@ -268,7 +259,52 @@ fn ReadingCard(
 
     view! {
         <article class="card slot">
-            <h2>{move || dict.get().slot(period)}</h2>
+            <div class="slot-head">
+                <h2>{move || dict.get().slot(period)}</h2>
+                <Show when=move || can_edit>
+                    <div class="icon-actions">
+                        <Show when=move || !editing.get()>
+                            <button
+                                class="icon-btn"
+                                type="button"
+                                aria-label=move || dict.get().edit
+                                on:click=move |_| editing.set(true)
+                            >
+                                "✎"
+                            </button>
+                        </Show>
+                        <Show when=move || editing.get()>
+                            <button
+                                class="icon-btn primary"
+                                type="button"
+                                aria-label=move || dict.get().save
+                                on:click=move |_| {
+                                    if save_reading(
+                                        book, dict, error, row_date, period, sys, dia, pulse, time, note,
+                                    ) {
+                                        editing.set(false);
+                                    }
+                                }
+                            >
+                                "💾"
+                            </button>
+                            <Show when=move || stored.get().is_some()>
+                                <button
+                                    class="icon-btn danger"
+                                    type="button"
+                                    aria-label=move || dict.get().clear
+                                    on:click=move |_| {
+                                        clear_reading(book, row_date, period, error);
+                                        editing.set(false);
+                                    }
+                                >
+                                    "🗑"
+                                </button>
+                            </Show>
+                        </Show>
+                    </div>
+                </Show>
+            </div>
             <Show when=move || !editing.get() && stored.get().is_some()>
                 <p class=move || tone_class(stored.get().as_ref(), &book.get())>
                     {move || stored.get().map(|reading| reading.systolic.to_string()).unwrap_or_default()}
@@ -342,22 +378,6 @@ fn ReadingCard(
                     </label>
                 </div>
                 <p class="error">{move || error.get()}</p>
-                <div class="actions">
-                    <button
-                        class="primary"
-                        type="button"
-                        on:click=move |_| save_reading(
-                            book, dict, error, row_date, period, sys, dia, pulse, time, note,
-                        )
-                    >
-                        {move || dict.get().save}
-                    </button>
-                    <Show when=move || stored.get().is_some()>
-                        <button type="button" on:click=move |_| clear_reading(book, row_date, period, error)>
-                            {move || dict.get().clear}
-                        </button>
-                    </Show>
-                </div>
             </Show>
         </article>
     }
@@ -519,6 +539,7 @@ fn tone_label(dict: Dict, reading: Option<&Reading>, book: &Book) -> &'static st
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn save_reading(
     book: RwSignal<Book>,
     dict: Memo<Dict>,
@@ -530,14 +551,14 @@ fn save_reading(
     pulse: RwSignal<String>,
     time: RwSignal<String>,
     note: RwSignal<String>,
-) {
+) -> bool {
     let Some(systolic) = sys.get().trim().parse::<u16>().ok() else {
         error.set(dict.get().bad_reading.to_string());
-        return;
+        return false;
     };
     let Some(diastolic) = dia.get().trim().parse::<u16>().ok() else {
         error.set(dict.get().bad_reading.to_string());
-        return;
+        return false;
     };
     let pulse_value = match pulse.get().trim() {
         "" => None,
@@ -545,13 +566,13 @@ fn save_reading(
             Ok(value) => Some(value),
             Err(_) => {
                 error.set(dict.get().bad_reading.to_string());
-                return;
+                return false;
             }
         },
     };
     if !validate(systolic, diastolic, pulse_value) {
         error.set(dict.get().bad_reading.to_string());
-        return;
+        return false;
     }
     let entered = time.get();
     let clock = if entered.len() >= 5 {
@@ -573,6 +594,7 @@ fn save_reading(
     });
     store::save(&book.get());
     error.set(String::new());
+    true
 }
 
 fn clear_reading(
@@ -606,11 +628,7 @@ fn detect_locale() -> Locale {
 
 fn now_hhmm() -> String {
     let date = js_sys::Date::new_0();
-    format!(
-        "{:02}:{:02}",
-        date.get_hours() as u32,
-        date.get_minutes() as u32
-    )
+    format!("{:02}:{:02}", date.get_hours(), date.get_minutes())
 }
 
 #[component]
@@ -724,8 +742,8 @@ fn download_pdf(book: RwSignal<Book>, dict: Memo<Dict>, range: RwSignal<Option<u
     let (readings, start, end) = match range.get() {
         Some(days) => {
             let readings = current.in_window(&today, days);
-            let start =
-                crate::model::shift_days(&today, 1 - i32::from(days)).unwrap_or_else(|| today.clone());
+            let start = crate::model::shift_days(&today, 1 - i32::from(days))
+                .unwrap_or_else(|| today.clone());
             (readings, start, today)
         }
         None => {
@@ -746,7 +764,10 @@ fn date_span(readings: &[Reading], fallback: &str) -> (String, String) {
     if readings.is_empty() {
         return (fallback.to_string(), fallback.to_string());
     }
-    let mut dates: Vec<&str> = readings.iter().map(|reading| reading.date.as_str()).collect();
+    let mut dates: Vec<&str> = readings
+        .iter()
+        .map(|reading| reading.date.as_str())
+        .collect();
     dates.sort_unstable();
     (
         dates.first().unwrap().to_string(),

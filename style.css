@@ -233,6 +233,44 @@ input[type="time"] {
   border-color: var(--fill);
 }
 
+.slot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.slot-head h2 { margin: 0; }
+
+.icon-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border-radius: 0.7rem;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.icon-btn.primary {
+  background: var(--fill);
+  color: var(--fill-fg);
+  border-color: var(--fill);
+}
+
+.icon-btn.danger {
+  color: var(--danger);
+}
+
 .day-nav {
   display: flex;
   align-items: center;
