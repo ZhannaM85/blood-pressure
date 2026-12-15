@@ -233,6 +233,35 @@ input[type="time"] {
   border-color: var(--fill);
 }
 
+.day-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.day-nav button {
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: 0.8rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 1.15rem;
+}
+
+.day-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.day-nav .day-label {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+}
+
 .day h2 { margin-bottom: 0.6rem; }
 
 .slot + .slot {

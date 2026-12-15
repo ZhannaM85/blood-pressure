@@ -16,6 +16,7 @@ pub fn App() -> impl IntoView {
     let book = RwSignal::new(store::load());
     let editing = RwSignal::new(false);
     let panel = RwSignal::new(Panel::Today);
+    let selected_date = RwSignal::new(today_iso());
     let locale = Memo::new(move |_| {
         Locale::from_setting(book.get().settings.locale.as_deref()).unwrap_or_else(detect_locale)
     });
@@ -58,8 +59,12 @@ pub fn App() -> impl IntoView {
                 </div>
             </header>
             <div class="sub">
-                <span>{move || dict.get().format_date(&today_iso())}</span>
-                <span>{move || dict.get().progress(logged_today(&book.get()))}</span>
+                <span>{move || dict.get().format_date(&selected_date.get())}</span>
+                <span>{move || {
+                    let day = selected_date.get();
+                    let today = today_iso();
+                    dict.get().progress(logged_on(&book.get(), &day), day == today)
+                }}</span>
             </div>
             <p class="disclaimer">{move || dict.get().disclaimer}</p>
             <div class="switch" role="group">
@@ -102,7 +107,7 @@ pub fn App() -> impl IntoView {
                 </button>
             </nav>
             <Show when=move || panel.get() == Panel::Today>
-                <Today book editing dict />
+                <Today book editing selected_date dict />
             </Show>
             <Show when=move || panel.get() == Panel::History>
                 <History book editing dict />
@@ -117,10 +122,39 @@ pub fn App() -> impl IntoView {
 }
 
 #[component]
-fn Today(book: RwSignal<Book>, editing: RwSignal<bool>, dict: Memo<Dict>) -> impl IntoView {
-    let today = today_iso();
-    let today_for_average = today.clone();
+fn Today(
+    book: RwSignal<Book>,
+    editing: RwSignal<bool>,
+    selected_date: RwSignal<String>,
+    dict: Memo<Dict>,
+) -> impl IntoView {
+    let today_for_average = today_iso();
+    let shift = move |delta: i32| {
+        let today = today_iso();
+        let current = selected_date.get();
+        let Some(next) = crate::model::shift_days(&current, delta) else {
+            return;
+        };
+        if next <= today {
+            selected_date.set(next);
+        }
+    };
+
     view! {
+        <div class="day-nav">
+            <button type="button" aria-label="Previous day" on:click=move |_| shift(-1)>
+                "‹"
+            </button>
+            <span class="day-label">{move || dict.get().format_date(&selected_date.get())}</span>
+            <button
+                type="button"
+                aria-label="Next day"
+                prop:disabled=move || selected_date.get() >= today_iso()
+                on:click=move |_| shift(1)
+            >
+                "›"
+            </button>
+        </div>
         <p class="average">
             {move || {
                 let dict = dict.get();
@@ -140,12 +174,15 @@ fn Today(book: RwSignal<Book>, editing: RwSignal<bool>, dict: Memo<Dict>) -> imp
                 }
             }}
         </p>
-        {SLOTS
-            .into_iter()
-            .map(|slot| {
-                view! { <ReadingCard book date=today.clone() period=slot editing dict /> }
-            })
-            .collect_view()}
+        {move || {
+            let date = selected_date.get();
+            SLOTS
+                .into_iter()
+                .map(|slot| {
+                    view! { <ReadingCard book date=date.clone() period=slot editing dict /> }
+                })
+                .collect_view()
+        }}
     }
 }
 
@@ -553,11 +590,10 @@ fn field(reading: &Option<Reading>, pick: impl Fn(&Reading) -> String) -> String
     reading.as_ref().map(pick).unwrap_or_default()
 }
 
-fn logged_today(book: &Book) -> usize {
-    let today = today_iso();
+fn logged_on(book: &Book, date: &str) -> usize {
     SLOTS
         .iter()
-        .filter(|slot| book.reading(&today, **slot).is_some())
+        .filter(|slot| book.reading(date, **slot).is_some())
         .count()
 }
 

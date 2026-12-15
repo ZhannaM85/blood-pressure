@@ -97,10 +97,12 @@ impl Dict {
         }
     }
 
-    pub fn progress(self, logged: usize) -> String {
-        match self.locale {
-            Locale::En => format!("{logged} of 4 today"),
-            Locale::Ru => format!("{logged} из 4 сегодня"),
+    pub fn progress(self, logged: usize, is_today: bool) -> String {
+        match (self.locale, is_today) {
+            (Locale::En, true) => format!("{logged} of 4 today"),
+            (Locale::En, false) => format!("{logged} of 4"),
+            (Locale::Ru, true) => format!("{logged} из 4 сегодня"),
+            (Locale::Ru, false) => format!("{logged} из 4"),
         }
     }
 
