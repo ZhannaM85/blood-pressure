@@ -61,3 +61,11 @@ _Live feedback. One day, one tier._
 |---|--------|-------|-------|
 | [#12](https://github.com/ZhannaM85/blood-pressure/issues/12) | 🔲 Open | Add an All choice to PDF export | Fourth button beside 7, 14, and 30 days. Every stored reading. |
 | [#13](https://github.com/ZhannaM85/blood-pressure/issues/13) | 🔲 Open | Log a reading for a past day | Today starts on the phone's date. The date can move backward. No future days. |
+
+## Tier 8 — 15 Dec 2026
+
+_Live feedback. One day, one tier._
+
+| # | Status | Issue | Notes |
+|---|--------|-------|-------|
+| [#15](https://github.com/ZhannaM85/blood-pressure/issues/15) | 🔲 Open | Time input size does not match other fields | Wider/shorter than Systolic, Diastolic, Pulse; should match grid. |
