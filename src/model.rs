@@ -257,13 +257,23 @@ impl Book {
             .filter(|reading| in_last_days(&reading.date, today, days))
             .cloned()
             .collect();
+        Self::sort_newest_first(&mut readings);
+        readings
+    }
+
+    pub fn all_sorted(&self) -> Vec<Reading> {
+        let mut readings = self.readings.clone();
+        Self::sort_newest_first(&mut readings);
+        readings
+    }
+
+    fn sort_newest_first(readings: &mut [Reading]) {
         readings.sort_by(|left, right| {
             right
                 .date
                 .cmp(&left.date)
                 .then(left.slot.index().cmp(&right.slot.index()))
         });
-        readings
     }
 }
 

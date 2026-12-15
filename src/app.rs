@@ -328,7 +328,7 @@ fn ReadingCard(
 
 #[component]
 fn PdfDownload(book: RwSignal<Book>, dict: Memo<Dict>) -> impl IntoView {
-    let range = RwSignal::new(7u16);
+    let range = RwSignal::new(Some(7u16));
     let name = RwSignal::new(book.get_untracked().settings.export_name);
     let stored_name = Memo::new(move |_| book.get().settings.export_name.clone());
     Effect::new(move |_| name.set(stored_name.get()));
@@ -343,24 +343,31 @@ fn PdfDownload(book: RwSignal<Book>, dict: Memo<Dict>) -> impl IntoView {
             <div class="choices" role="group">
                 <button
                     type="button"
-                    aria-pressed=move || (range.get() == 7).to_string()
-                    on:click=move |_| range.set(7)
+                    aria-pressed=move || (range.get() == Some(7)).to_string()
+                    on:click=move |_| range.set(Some(7))
                 >
                     {move || dict.get().days_7}
                 </button>
                 <button
                     type="button"
-                    aria-pressed=move || (range.get() == 14).to_string()
-                    on:click=move |_| range.set(14)
+                    aria-pressed=move || (range.get() == Some(14)).to_string()
+                    on:click=move |_| range.set(Some(14))
                 >
                     {move || dict.get().days_14}
                 </button>
                 <button
                     type="button"
-                    aria-pressed=move || (range.get() == 30).to_string()
-                    on:click=move |_| range.set(30)
+                    aria-pressed=move || (range.get() == Some(30)).to_string()
+                    on:click=move |_| range.set(Some(30))
                 >
                     {move || dict.get().days_30}
+                </button>
+                <button
+                    type="button"
+                    aria-pressed=move || range.get().is_none().to_string()
+                    on:click=move |_| range.set(None)
+                >
+                    {move || dict.get().days_all}
                 </button>
             </div>
             <label>
@@ -674,19 +681,41 @@ fn download(filename: &str, mime: &str, bytes: &[u8]) {
     let _ = web_sys::Url::revoke_object_url(&url);
 }
 
-fn download_pdf(book: RwSignal<Book>, dict: Memo<Dict>, range: RwSignal<u16>) {
+fn download_pdf(book: RwSignal<Book>, dict: Memo<Dict>, range: RwSignal<Option<u16>>) {
     let dict = dict.get();
     let today = today_iso();
-    let days = range.get();
     let current = book.get();
-    let readings = current.in_window(&today, days);
-    let bytes = crate::pdf::render(dict, &current.settings.export_name, &today, days, &readings);
-    let start = crate::model::shift_days(&today, 1 - i32::from(days)).unwrap_or(today.clone());
+    let (readings, start, end) = match range.get() {
+        Some(days) => {
+            let readings = current.in_window(&today, days);
+            let start =
+                crate::model::shift_days(&today, 1 - i32::from(days)).unwrap_or_else(|| today.clone());
+            (readings, start, today)
+        }
+        None => {
+            let readings = current.all_sorted();
+            let (start, end) = date_span(&readings, &today);
+            (readings, start, end)
+        }
+    };
+    let bytes = crate::pdf::render(dict, &current.settings.export_name, &start, &end, &readings);
     download(
-        &format!("blood-pressure-{start}-to-{today}.pdf"),
+        &format!("blood-pressure-{start}-to-{end}.pdf"),
         "application/pdf",
         &bytes,
     );
+}
+
+fn date_span(readings: &[Reading], fallback: &str) -> (String, String) {
+    if readings.is_empty() {
+        return (fallback.to_string(), fallback.to_string());
+    }
+    let mut dates: Vec<&str> = readings.iter().map(|reading| reading.date.as_str()).collect();
+    dates.sort_unstable();
+    (
+        dates.first().unwrap().to_string(),
+        dates.last().unwrap().to_string(),
+    )
 }
 
 fn today_iso() -> String {
@@ -694,7 +723,7 @@ fn today_iso() -> String {
     format!(
         "{:04}-{:02}-{:02}",
         date.get_full_year() as i32,
-        date.get_month() as u32 + 1,
-        date.get_date() as u32
+        date.get_month() + 1,
+        date.get_date()
     )
 }

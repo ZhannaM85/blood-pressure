@@ -5,18 +5,17 @@ use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
 use ttf_parser::{Face, GlyphId};
 
 use crate::i18n::Dict;
-use crate::model::{Average, Reading, average, shift_days};
+use crate::model::{Average, Reading, average};
 
 const FONT_BYTES: &[u8] = include_bytes!("../assets/IBMPlexSans-Regular.ttf");
 const PAGE_WIDTH: f32 = 595.0;
 const PAGE_HEIGHT: f32 = 842.0;
 const MARGIN: f32 = 40.0;
 
-pub fn render(dict: Dict, name: &str, today: &str, days: u16, readings: &[Reading]) -> Vec<u8> {
+pub fn render(dict: Dict, name: &str, start: &str, end: &str, readings: &[Reading]) -> Vec<u8> {
     let face = Face::parse(FONT_BYTES, 0).expect("embedded font");
     let summary = average(readings);
-    let start = shift_days(today, 1 - i32::from(days)).unwrap_or_else(|| today.to_string());
-    let pages = layout(&face, dict, name, &start, today, readings, summary);
+    let pages = layout(&face, dict, name, start, end, readings, summary);
     let mut used = BTreeMap::new();
     let streams: Vec<Vec<u8>> = pages
         .iter()
@@ -37,7 +36,7 @@ fn layout(
     dict: Dict,
     name: &str,
     start: &str,
-    today: &str,
+    end: &str,
     readings: &[Reading],
     summary: Option<Average>,
 ) -> Vec<Vec<Draw>> {
@@ -67,7 +66,7 @@ fn layout(
         &mut y,
         11.0,
         16.0,
-        format!("{} – {}", dict.format_date(start), dict.format_date(today)),
+        format!("{} – {}", dict.format_date(start), dict.format_date(end)),
     );
     line(&mut pages, &mut y, 9.0, 16.0, dict.disclaimer.to_string());
     if let Some(summary) = summary {
@@ -115,13 +114,13 @@ fn layout(
                 pages.last_mut().unwrap(),
                 y,
                 8.0,
-                &dict.date,
-                &dict.slot,
-                &dict.time,
-                &dict.systolic,
-                &dict.diastolic,
-                &dict.pulse,
-                &dict.note,
+                dict.date,
+                dict.slot,
+                dict.time,
+                dict.systolic,
+                dict.diastolic,
+                dict.pulse,
+                dict.note,
             );
             y -= 14.0;
             header = false;
@@ -156,6 +155,7 @@ fn layout(
     pages
 }
 
+#[allow(clippy::too_many_arguments)]
 fn push_row(
     page: &mut Vec<Draw>,
     y: f32,
@@ -312,7 +312,7 @@ fn write_pdf(face: &Face<'_>, streams: &[Vec<u8>], used: &BTreeMap<u16, char>) -
         .cid_to_gid_map_predefined(Name(b"Identity"));
     if !used.is_empty() {
         let mut widths = cid.widths();
-        for (&glyph, _) in used {
+        for &glyph in used.keys() {
             let advance = face.glyph_hor_advance(GlyphId(glyph)).unwrap_or(500);
             widths.consecutive(glyph, [f32::from(advance) * scale]);
         }
@@ -352,7 +352,13 @@ mod tests {
             time: "08:15".into(),
             note: "кофе".into(),
         };
-        let bytes = render(Dict::get(Locale::Ru), "Анна", "2026-12-13", 7, &[reading]);
+        let bytes = render(
+            Dict::get(Locale::Ru),
+            "Анна",
+            "2026-12-07",
+            "2026-12-13",
+            &[reading],
+        );
         let text = String::from_utf8_lossy(&bytes);
         assert!(text.contains("%PDF"));
         assert!(text.contains("IBMPlexSans-Regular"));
