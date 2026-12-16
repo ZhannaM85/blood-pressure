@@ -257,8 +257,18 @@ input[type="time"] {
   border-radius: 0.7rem;
   border: 1px solid var(--line);
   background: var(--bg);
-  font-size: 1.05rem;
   line-height: 1;
+}
+
+.icon-btn .glyph {
+  width: 1.15rem;
+  height: 1.15rem;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .icon-btn.primary {
