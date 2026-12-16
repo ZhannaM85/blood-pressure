@@ -230,25 +230,37 @@ fn ReadingCard(
     let date_key = date.clone();
     let stored = Memo::new(move |_| book.get().reading(&date_key, period).cloned());
     let editing = RwSignal::new(false);
-    let sys = RwSignal::new(String::new());
-    let dia = RwSignal::new(String::new());
-    let pulse = RwSignal::new(String::new());
-    let time = RwSignal::new(String::new());
-    let note = RwSignal::new(String::new());
+    let (sys_value, dia_value, pulse_value, time_value, note_value) =
+        saved_fields(&stored.get_untracked());
+    let sys = RwSignal::new(sys_value);
+    let dia = RwSignal::new(dia_value);
+    let pulse = RwSignal::new(pulse_value);
+    let time = RwSignal::new(time_value);
+    let note = RwSignal::new(note_value);
     let error = RwSignal::new(String::new());
     Effect::new(move |_| {
-        let current = stored.get();
-        sys.set(field(&current, |reading| reading.systolic.to_string()));
-        dia.set(field(&current, |reading| reading.diastolic.to_string()));
-        pulse.set(field(&current, |reading| {
-            reading
-                .pulse
-                .map(|pulse| pulse.to_string())
-                .unwrap_or_default()
-        }));
-        time.set(field(&current, |reading| reading.time.clone()));
-        note.set(field(&current, |reading| reading.note.clone()));
+        let (sys_value, dia_value, pulse_value, time_value, note_value) =
+            saved_fields(&stored.get());
+        sys.set(sys_value);
+        dia.set(dia_value);
+        pulse.set(pulse_value);
+        time.set(time_value);
+        note.set(note_value);
         error.set(String::new());
+    });
+    let dirty = Memo::new(move |_| {
+        let (sys_value, dia_value, pulse_value, time_value, note_value) =
+            saved_fields(&stored.get());
+        sys.get() != sys_value
+            || dia.get() != dia_value
+            || pulse.get() != pulse_value
+            || time.get() != time_value
+            || note.get() != note_value
+    });
+    Effect::new(move |_| {
+        if !dirty.get() && !error.get().is_empty() {
+            error.set(String::new());
+        }
     });
 
     let date_for_id = date.clone();
@@ -281,10 +293,15 @@ fn ReadingCard(
                         </Show>
                         <Show when=move || editing.get()>
                             <button
-                                class="icon-btn primary"
+                                class="icon-btn"
+                                class:primary=move || dirty.get()
                                 type="button"
                                 aria-label=move || dict.get().save
+                                prop:disabled=move || !dirty.get()
                                 on:click=move |_| {
+                                    if !dirty.get() {
+                                        return;
+                                    }
                                     if save_reading(
                                         book, dict, error, row_date, period, sys, dia, pulse, time, note,
                                     ) {
@@ -626,6 +643,21 @@ fn clear_reading(
 
 fn field(reading: &Option<Reading>, pick: impl Fn(&Reading) -> String) -> String {
     reading.as_ref().map(pick).unwrap_or_default()
+}
+
+fn saved_fields(reading: &Option<Reading>) -> (String, String, String, String, String) {
+    (
+        field(reading, |reading| reading.systolic.to_string()),
+        field(reading, |reading| reading.diastolic.to_string()),
+        field(reading, |reading| {
+            reading
+                .pulse
+                .map(|pulse| pulse.to_string())
+                .unwrap_or_default()
+        }),
+        field(reading, |reading| reading.time.clone()),
+        field(reading, |reading| reading.note.clone()),
+    )
 }
 
 fn logged_on(book: &Book, date: &str) -> usize {
