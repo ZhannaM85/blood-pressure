@@ -117,6 +117,9 @@ fn Today(book: RwSignal<Book>, selected_date: RwSignal<String>, dict: Memo<Dict>
             selected_date.set(next);
         }
     };
+    // A `>` inside a view! attribute ends the tag, and the rest of the
+    // button is painted as text. Keep the comparison out of the markup.
+    let next_disabled = move || selected_date.get() >= today_iso();
 
     view! {
         <div class="day-nav">
@@ -131,7 +134,7 @@ fn Today(book: RwSignal<Book>, selected_date: RwSignal<String>, dict: Memo<Dict>
             <button
                 type="button"
                 aria-label="Next day"
-                prop:disabled=move || selected_date.get() >= today_iso()
+                prop:disabled=next_disabled
                 on:click=move |_| shift(1)
             >
                 "›"
