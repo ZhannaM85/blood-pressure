@@ -79,3 +79,4 @@ _Live feedback. One day, one tier._
 |---|--------|-------|-------|
 | [#17](https://github.com/ZhannaM85/blood-pressure/issues/17) | 🔲 Open | Next-day button on Today shows raw code instead of an arrow | › should match the previous-day button. Disabled when the shown day is today. |
 | [#18](https://github.com/ZhannaM85/blood-pressure/issues/18) | 🔲 Open | Make slot action icons monochrome and consistent | Pencil, save, and trash match. No colored emoji. |
+| [#19](https://github.com/ZhannaM85/blood-pressure/issues/19) | 🔲 Open | Disable save on a slot until something changes | Muted until the fields differ from what is saved. No error on an untouched slot. |
