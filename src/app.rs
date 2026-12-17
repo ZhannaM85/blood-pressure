@@ -1,8 +1,11 @@
 use leptos::prelude::*;
+use wasm_bindgen_futures::spawn_local;
 
 use crate::i18n::{Dict, Locale};
 use crate::model::{Book, Reading, SLOTS, Slot, Status, average, status, validate};
+use crate::release_notes::{self, RELEASE_NOTES};
 use crate::store;
+use crate::update;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Panel {
@@ -36,8 +39,19 @@ pub fn App() -> impl IntoView {
         store::save(&book.get());
     };
 
+    let update_available = RwSignal::new(false);
+    let update_watch_started = StoredValue::new(false);
+    Effect::new(move |_| {
+        if update_watch_started.get_value() {
+            return;
+        }
+        update_watch_started.set_value(true);
+        update::watch_for_updates(update_available);
+    });
+
     view! {
         <main class="app">
+            <UpdateBanner available=update_available dict />
             <header class="top">
                 <h1>{move || dict.get().title}</h1>
                 <div class="switch" role="group">
@@ -99,8 +113,83 @@ pub fn App() -> impl IntoView {
                 <PdfDownload book dict />
                 <HomeTarget book dict />
                 <Backup book dict />
+                <ReleaseNotes dict />
             </Show>
         </main>
+    }
+}
+
+#[component]
+fn UpdateBanner(available: RwSignal<bool>, dict: Memo<Dict>) -> impl IntoView {
+    let reloading = RwSignal::new(false);
+    view! {
+        <Show when=move || available.get()>
+            <div class="update-banner" role="status">
+                <span>{move || dict.get().update_available}</span>
+                <Show
+                    when=move || !reloading.get()
+                    fallback=move || {
+                        view! { <span class="muted">{move || dict.get().reloading}</span> }
+                    }
+                >
+                    <button
+                        type="button"
+                        class="update-reload"
+                        on:click=move |_| {
+                            reloading.set(true);
+                            spawn_local(async {
+                                update::reload_for_update().await;
+                            });
+                        }
+                    >
+                        {move || dict.get().reload}
+                    </button>
+                </Show>
+            </div>
+        </Show>
+    }
+}
+
+#[component]
+fn ReleaseNotes(dict: Memo<Dict>) -> impl IntoView {
+    let version = release_notes::latest_version();
+    view! {
+        <section class="stack" id="release-notes">
+            <h2 class="release-heading">
+                <span>{move || dict.get().release_notes}</span>
+                {version.map(|version| {
+                    view! {
+                        <a class="version-badge" href="#release-notes">
+                            {format!("v{version}")}
+                        </a>
+                    }
+                })}
+            </h2>
+            <ul class="release-notes">
+                {RELEASE_NOTES
+                    .iter()
+                    .copied()
+                    .map(|note| {
+                        view! {
+                            <li>
+                                <span class="release-meta">
+                                    {move || {
+                                        format!(
+                                            "v{} · {}",
+                                            note.version,
+                                            dict.get().format_date(note.date)
+                                        )
+                                    }}
+                                </span>
+                                <span class="release-text">
+                                    {move || note.text(dict.get().locale)}
+                                </span>
+                            </li>
+                        }
+                    })
+                    .collect_view()}
+            </ul>
+        </section>
     }
 }
 

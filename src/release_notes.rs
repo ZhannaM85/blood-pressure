@@ -1,0 +1,141 @@
+//! User-facing changelog, most-recent-first. Add a row when an issue ships.
+
+#[derive(Clone, Copy)]
+pub struct ReleaseNote {
+    /// Incrementing counter, oldest entry = 1. Never reused or renumbered.
+    pub version: u32,
+    #[allow(dead_code)]
+    pub issue: u32,
+    /// Civil date (`YYYY-MM-DD`) for the shared formatter.
+    pub date: &'static str,
+    pub en: &'static str,
+    pub ru: &'static str,
+}
+
+impl ReleaseNote {
+    pub fn text(self, locale: crate::i18n::Locale) -> &'static str {
+        match locale {
+            crate::i18n::Locale::En => self.en,
+            crate::i18n::Locale::Ru => self.ru,
+        }
+    }
+}
+
+pub fn latest_version() -> Option<u32> {
+    RELEASE_NOTES.first().map(|note| note.version)
+}
+
+pub const RELEASE_NOTES: &[ReleaseNote] = &[
+    ReleaseNote {
+        version: 16,
+        issue: 21,
+        date: "2026-12-17",
+        en: "When a new version is deployed, a banner offers Reload so a home-screen copy is not stuck on an old build.",
+        ru: "Когда выходит новая версия, баннер предлагает «Обновить», чтобы копия на домашнем экране не оставалась на старой сборке.",
+    },
+    ReleaseNote {
+        version: 15,
+        issue: 20,
+        date: "2026-12-17",
+        en: "Export shows a short changelog and the current version, so you can see which build you are on.",
+        ru: "В Экспорте есть короткий журнал изменений и номер версии — видно, какая сборка установлена.",
+    },
+    ReleaseNote {
+        version: 14,
+        issue: 23,
+        date: "2026-12-17",
+        en: "On Today, tap the date between the arrows to open a calendar and jump to any past day.",
+        ru: "На «Сегодня» нажмите дату между стрелками — откроется календарь, можно сразу выбрать прошедший день.",
+    },
+    ReleaseNote {
+        version: 13,
+        issue: 22,
+        date: "2026-12-17",
+        en: "The Time value sits vertically centered in its field, like Systolic, Diastolic, and Pulse.",
+        ru: "Значение времени выровнено по вертикали в поле, как верхнее, нижнее и пульс.",
+    },
+    ReleaseNote {
+        version: 12,
+        issue: 19,
+        date: "2026-12-16",
+        en: "Save on a slot stays muted until something in the fields changes.",
+        ru: "«Сохранить» на слоте приглушена, пока в полях ничего не изменилось.",
+    },
+    ReleaseNote {
+        version: 11,
+        issue: 18,
+        date: "2026-12-16",
+        en: "Pencil, save, and trash icons are monochrome and match each other.",
+        ru: "Иконки карандаша, сохранения и корзины одноцветные и согласованы.",
+    },
+    ReleaseNote {
+        version: 10,
+        issue: 17,
+        date: "2026-12-16",
+        en: "The next-day control on Today shows an arrow, not raw code, and stays off when the day is today.",
+        ru: "Кнопка следующего дня на «Сегодня» показывает стрелку, а не код, и выключена, если открыт сегодняшний день.",
+    },
+    ReleaseNote {
+        version: 9,
+        issue: 16,
+        date: "2026-12-15",
+        en: "Today is one page: edit, save, and clear each slot without a separate View and Edit mode.",
+        ru: "«Сегодня» — одна страница: правка, сохранение и очистка каждого слота без отдельных режимов просмотра и правки.",
+    },
+    ReleaseNote {
+        version: 8,
+        issue: 15,
+        date: "2026-12-15",
+        en: "The Time field matches the size of Systolic, Diastolic, and Pulse.",
+        ru: "Поле времени совпадает по размеру с верхним, нижним и пульсом.",
+    },
+    ReleaseNote {
+        version: 7,
+        issue: 13,
+        date: "2026-12-15",
+        en: "Step back through past days on Today to add or fix a reading. Future days stay blocked.",
+        ru: "На «Сегодня» можно листать назад по дням и добавить или поправить запись. Будущие дни недоступны.",
+    },
+    ReleaseNote {
+        version: 6,
+        issue: 12,
+        date: "2026-12-15",
+        en: "PDF export has an All choice beside 7, 14, and 30 days.",
+        ru: "В экспорте PDF есть вариант «Все» рядом с 7, 14 и 30 днями.",
+    },
+    ReleaseNote {
+        version: 5,
+        issue: 14,
+        date: "2026-12-13",
+        en: "The phone shows the log instead of a blank page after install.",
+        ru: "На телефоне после установки открывается дневник, а не пустая страница.",
+    },
+    ReleaseNote {
+        version: 4,
+        issue: 9,
+        date: "2026-12-13",
+        en: "Download and restore a JSON backup. Readings stay on the phone.",
+        ru: "Можно скачать и восстановить JSON-копию. Записи остаются на телефоне.",
+    },
+    ReleaseNote {
+        version: 3,
+        issue: 8,
+        date: "2026-12-13",
+        en: "Download a PDF log in English or Russian for your doctor.",
+        ru: "Можно скачать PDF-дневник на английском или русском для врача.",
+    },
+    ReleaseNote {
+        version: 2,
+        issue: 6,
+        date: "2026-12-13",
+        en: "History lists days newest first, with empty slots shown as a dash.",
+        ru: "История показывает дни от новых к старым; пустые слоты — прочерк.",
+    },
+    ReleaseNote {
+        version: 1,
+        issue: 5,
+        date: "2026-12-13",
+        en: "Log morning, afternoon, evening, and night readings on the phone.",
+        ru: "На телефоне можно записывать утро, день, вечер и ночь.",
+    },
+];

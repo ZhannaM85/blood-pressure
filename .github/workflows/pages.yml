@@ -30,7 +30,12 @@ jobs:
         run: |
           wget -qO- https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin
 
+      - name: Write version.json for update detection
+        run: echo "{\"version\":\"${{ github.sha }}\"}" > public/version.json
+
       - name: Build
+        env:
+          APP_VERSION: ${{ github.sha }}
         run: trunk build --release --public-url /blood-pressure/ --no-sri true
 
       - run: touch dist/.nojekyll

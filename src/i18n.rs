@@ -74,6 +74,10 @@ pub struct Dict {
     pub unit: &'static str,
     pub date: &'static str,
     pub slot: &'static str,
+    pub release_notes: &'static str,
+    pub update_available: &'static str,
+    pub reload: &'static str,
+    pub reloading: &'static str,
 }
 
 impl Dict {
@@ -176,6 +180,10 @@ const EN: Dict = Dict {
     unit: "mmHg",
     date: "Date",
     slot: "Time of day",
+    release_notes: "Release notes",
+    update_available: "A new version is available.",
+    reload: "Reload",
+    reloading: "Reloading…",
 };
 
 const RU: Dict = Dict {
@@ -221,4 +229,8 @@ const RU: Dict = Dict {
     unit: "мм рт. ст.",
     date: "Дата",
     slot: "Время суток",
+    release_notes: "Что нового",
+    update_available: "Доступна новая версия.",
+    reload: "Обновить",
+    reloading: "Обновление…",
 };
