@@ -121,6 +121,14 @@ fn Today(book: RwSignal<Book>, selected_date: RwSignal<String>, dict: Memo<Dict>
     // button is painted as text. Keep the comparison out of the markup.
     let next_disabled = move || selected_date.get() >= today_iso();
 
+    let pick_date = move |event: web_sys::Event| {
+        let value = event_target_value(&event);
+        let today = today_iso();
+        if !value.is_empty() && value <= today {
+            selected_date.set(value);
+        }
+    };
+
     view! {
         <div class="day-nav">
             <button
@@ -130,7 +138,18 @@ fn Today(book: RwSignal<Book>, selected_date: RwSignal<String>, dict: Memo<Dict>
             >
                 "‹"
             </button>
-            <span class="day-label">{move || dict.get().format_date(&selected_date.get())}</span>
+            <label class="day-label">
+                <span aria-hidden="true">
+                    {move || dict.get().format_date(&selected_date.get())}
+                </span>
+                <input
+                    type="date"
+                    aria-label="Choose date"
+                    prop:value=move || selected_date.get()
+                    prop:max=today_iso
+                    on:change=pick_date
+                />
+            </label>
             <button
                 type="button"
                 aria-label="Next day"
@@ -391,12 +410,14 @@ fn ReadingCard(
                     </label>
                     <label for=time_id.clone()>
                         {move || dict.get().time}
-                        <input
-                            id=time_id.clone()
-                            type="time"
-                            prop:value=move || time.get()
-                            on:input=move |event| time.set(event_target_value(&event))
-                        />
+                        <span class="time-shell">
+                            <input
+                                id=time_id.clone()
+                                type="time"
+                                prop:value=move || time.get()
+                                on:input=move |event| time.set(event_target_value(&event))
+                            />
+                        </span>
                     </label>
                     <label class="wide" for=note_id.clone()>
                         {move || dict.get().note}
