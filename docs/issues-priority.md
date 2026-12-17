@@ -80,3 +80,12 @@ _Live feedback. One day, one tier._
 | [#17](https://github.com/ZhannaM85/blood-pressure/issues/17) | 🔍 Pending validation | Next-day button on Today shows raw code instead of an arrow | › should match the previous-day button. Disabled when the shown day is today. |
 | [#18](https://github.com/ZhannaM85/blood-pressure/issues/18) | 🔍 Pending validation | Make slot action icons monochrome and consistent | Pencil, save, and trash match. No colored emoji. |
 | [#19](https://github.com/ZhannaM85/blood-pressure/issues/19) | 🔍 Pending validation | Disable save on a slot until something changes | Muted until the fields differ from what is saved. No error on an untouched slot. |
+
+## Tier 10 — 17 Dec 2026
+
+_Live feedback. One day, one tier._
+
+| # | Status | Issue | Notes |
+|---|--------|-------|-------|
+| [#22](https://github.com/ZhannaM85/blood-pressure/issues/22) | 🔲 Open | Center the Time value vertically in the slot form | Matches Systolic / Diastolic / Pulse centering. Related: #15. |
+| [#23](https://github.com/ZhannaM85/blood-pressure/issues/23) | 🔲 Open | Pick a past date from a calendar on Today | Jump to any past day; no future. Builds on #13 arrow navigation. |
