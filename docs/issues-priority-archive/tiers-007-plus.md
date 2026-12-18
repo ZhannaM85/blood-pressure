@@ -11,3 +11,11 @@ _Live feedback. Open items from this tier stay in the active file._
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
 | [#14](https://github.com/ZhannaM85/blood-pressure/issues/14) | ✅ Done | The phone shows a blank page | Dropped the integrity hashes Safari rejected, and the page says so if the app does not start. Confirmed on the phone 2026-12-13: the log is visible. |
+
+## Tier 10 — 17 Dec 2026
+
+_Live feedback. Open items from this tier stay in the active file._
+
+| # | Status | Issue | Notes |
+|---|--------|-------|-------|
+| [#23](https://github.com/ZhannaM85/blood-pressure/issues/23) | ✅ Done | Pick a past date from a calendar on Today | Jump to any past day; no future. Confirmed on the device 2026-12-18. |

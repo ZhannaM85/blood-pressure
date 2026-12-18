@@ -90,4 +90,3 @@ _Live feedback. One day, one tier._
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
 | [#22](https://github.com/ZhannaM85/blood-pressure/issues/22) | 🔍 Pending validation | Center the Time value vertically in the slot form | Matches Systolic / Diastolic / Pulse centering. Related: #15. |
-| [#23](https://github.com/ZhannaM85/blood-pressure/issues/23) | 🔍 Pending validation | Pick a past date from a calendar on Today | Jump to any past day; no future. Builds on #13 arrow navigation. |
