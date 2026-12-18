@@ -81,4 +81,3 @@ _Live feedback. One day, one tier._
 | [#18](https://github.com/ZhannaM85/blood-pressure/issues/18) | 🔍 Pending validation | Make slot action icons monochrome and consistent | Pencil, save, and trash match. No colored emoji. |
 | [#19](https://github.com/ZhannaM85/blood-pressure/issues/19) | 🔍 Pending validation | Disable save on a slot until something changes | Muted until the fields differ from what is saved. No error on an untouched slot. |
 | [#20](https://github.com/ZhannaM85/blood-pressure/issues/20) | 🔍 Pending validation | Add a changelog like turtle-steps and my-money | Export → Release notes, EN/RU, shared date format. |
-| [#21](https://github.com/ZhannaM85/blood-pressure/issues/21) | 🔍 Pending validation | Show a banner when a new version is available | Poll version.json; Reload keeps local readings. |
