@@ -82,11 +82,3 @@ _Live feedback. One day, one tier._
 | [#19](https://github.com/ZhannaM85/blood-pressure/issues/19) | 🔍 Pending validation | Disable save on a slot until something changes | Muted until the fields differ from what is saved. No error on an untouched slot. |
 | [#20](https://github.com/ZhannaM85/blood-pressure/issues/20) | 🔍 Pending validation | Add a changelog like turtle-steps and my-money | Export → Release notes, EN/RU, shared date format. |
 | [#21](https://github.com/ZhannaM85/blood-pressure/issues/21) | 🔍 Pending validation | Show a banner when a new version is available | Poll version.json; Reload keeps local readings. |
-
-## Tier 10 — 17 Dec 2026
-
-_Live feedback. One day, one tier._
-
-| # | Status | Issue | Notes |
-|---|--------|-------|-------|
-| [#22](https://github.com/ZhannaM85/blood-pressure/issues/22) | 🔍 Pending validation | Center the Time value vertically in the slot form | Matches Systolic / Diastolic / Pulse centering. Related: #15. |

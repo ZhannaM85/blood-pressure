@@ -18,4 +18,5 @@ _Live feedback. Open items from this tier stay in the active file._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
+| [#22](https://github.com/ZhannaM85/blood-pressure/issues/22) | ✅ Done | Center the Time value vertically in the slot form | Matches Systolic / Diastolic / Pulse centering. Confirmed on the device 2026-12-18. |
 | [#23](https://github.com/ZhannaM85/blood-pressure/issues/23) | ✅ Done | Pick a past date from a calendar on Today | Jump to any past day; no future. Confirmed on the device 2026-12-18. |
