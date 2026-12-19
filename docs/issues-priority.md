@@ -68,7 +68,6 @@ _Live feedback. One day, one tier._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#15](https://github.com/ZhannaM85/blood-pressure/issues/15) | 🔍 Pending validation | Time input size does not match other fields | Wider/shorter than Systolic, Diastolic, Pulse; should match grid. |
 | [#16](https://github.com/ZhannaM85/blood-pressure/issues/16) | 🔍 Pending validation | Combine View and Edit into one page with per-slot actions | One Today page; pencil / save / trash per slot; keep laconic. |
 
 ## Tier 9 — 16 Dec 2026
