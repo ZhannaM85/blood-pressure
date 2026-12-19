@@ -28,6 +28,7 @@ _Live feedback. Open items from this tier stay in the active file._
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
 | [#17](https://github.com/ZhannaM85/blood-pressure/issues/17) | ✅ Done | Next-day button on Today shows raw code instead of an arrow | › should match the previous-day button. Disabled when the shown day is today. Confirmed on the device 2026-12-19. |
+| [#18](https://github.com/ZhannaM85/blood-pressure/issues/18) | ✅ Done | Make slot action icons monochrome and consistent | Pencil, save, and trash match. No colored emoji. Confirmed on the device 2026-12-19. |
 | [#21](https://github.com/ZhannaM85/blood-pressure/issues/21) | ✅ Done | Show a banner when a new version is available | Poll version.json; Reload keeps local readings. Confirmed on the device 2026-12-18. |
 
 ## Tier 10 — 17 Dec 2026
