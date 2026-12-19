@@ -68,5 +68,4 @@ _Live feedback. One day, one tier._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#19](https://github.com/ZhannaM85/blood-pressure/issues/19) | 🔍 Pending validation | Disable save on a slot until something changes | Muted until the fields differ from what is saved. No error on an untouched slot. |
 | [#20](https://github.com/ZhannaM85/blood-pressure/issues/20) | 🔍 Pending validation | Add a changelog like turtle-steps and my-money | Export → Release notes, EN/RU, shared date format. |
