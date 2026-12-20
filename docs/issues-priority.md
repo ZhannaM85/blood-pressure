@@ -69,3 +69,4 @@ _Live feedback. One day, one tier._
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
 | [#24](https://github.com/ZhannaM85/blood-pressure/issues/24) | 📋 Not started | Read a reading from a photo of the monitor | On-device read of SYS, DIA, and pulse from the A&D UA-780 screen. Fills a draft; the user confirms before saving. |
+| [#25](https://github.com/ZhannaM85/blood-pressure/issues/25) | 📋 Not started | Alert zone: when to contact a doctor | Very high reading, repeated highs, rising weekly trend, average over 135 / 85, low with symptoms. Most urgent wins. |
