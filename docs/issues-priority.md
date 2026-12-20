@@ -72,3 +72,4 @@ _Live feedback. One day, one tier._
 | [#25](https://github.com/ZhannaM85/blood-pressure/issues/25) | 📋 Not started | Alert zone: when to contact a doctor | Very high reading, repeated highs, rising weekly trend, average over 135 / 85, low with symptoms. Most urgent wins. |
 | [#26](https://github.com/ZhannaM85/blood-pressure/issues/26) | 📋 Not started | Charts: pressure and pulse on one screen, with tooltips | Systolic, diastolic, and pulse on one date axis. Tooltips behave like My Money and Turtle Steps. |
 | [#27](https://github.com/ZhannaM85/blood-pressure/issues/27) | 📋 Not started | Page zooms and shifts when typing in a field on iPhone | Inputs are about 14.5px; iOS zooms under 16px. Keep pinch zoom. |
+| [#28](https://github.com/ZhannaM85/blood-pressure/issues/28) | 📋 Not started | Blank page with VPN on; app never starts and shows no error | Boot placeholder never cleared. Find the failing load; show a timeout message with Reload. |
