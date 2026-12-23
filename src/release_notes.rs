@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 21,
+        issue: 26,
+        date: "2026-12-23",
+        en: "Charts shows systolic, diastolic, and pulse on one screen. Tap a point for the reading.",
+        ru: "На «Графиках» верхнее, нижнее и пульс на одном экране. Нажмите точку, чтобы увидеть запись.",
+    },
+    ReleaseNote {
         version: 20,
         issue: 25,
         date: "2026-12-23",

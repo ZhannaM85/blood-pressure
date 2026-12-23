@@ -1,4 +1,5 @@
 mod app;
+mod chart;
 mod i18n;
 mod model;
 mod pdf;
