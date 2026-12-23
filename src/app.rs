@@ -2,7 +2,9 @@ use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::i18n::{Dict, Locale};
-use crate::model::{Book, Reading, SLOTS, Slot, Status, average, status, validate};
+use crate::model::{
+    AlertKind, Book, Reading, SLOTS, Slot, Status, average, current_alert, status, validate,
+};
 use crate::release_notes::{self, RELEASE_NOTES};
 use crate::store;
 use crate::update;
@@ -248,6 +250,22 @@ fn Today(book: RwSignal<Book>, selected_date: RwSignal<String>, dict: Memo<Dict>
                 "›"
             </button>
         </div>
+        {move || {
+            current_alert(&book.get(), &today_iso()).map(|alert| {
+                let dict = dict.get();
+                let kind = match alert.kind() {
+                    AlertKind::Urgent => "urgent",
+                    AlertKind::Soon => "soon",
+                    AlertKind::Info => "info",
+                };
+                view! {
+                    <section class=format!("alert-zone {kind}") role="status">
+                        <p class="alert-title">{dict.alert_title(&alert)}</p>
+                        <p class="alert-reason">{dict.alert_reason(&alert)}</p>
+                    </section>
+                }
+            })
+        }}
         <p class="average">
             {move || {
                 let dict = dict.get();
@@ -929,6 +947,13 @@ fn download_pdf(book: RwSignal<Book>, dict: Memo<Dict>, range: RwSignal<Option<u
     let dict = dict.get();
     let today = today_iso();
     let current = book.get();
+    let alert = current_alert(&current, &today).map(|alert| {
+        format!(
+            "{} — {}",
+            dict.alert_title(&alert),
+            dict.alert_reason(&alert)
+        )
+    });
     let (readings, start, end) = match range.get() {
         Some(days) => {
             let readings = current.in_window(&today, days);
@@ -942,7 +967,14 @@ fn download_pdf(book: RwSignal<Book>, dict: Memo<Dict>, range: RwSignal<Option<u
             (readings, start, end)
         }
     };
-    let bytes = crate::pdf::render(dict, &current.settings.export_name, &start, &end, &readings);
+    let bytes = crate::pdf::render(
+        dict,
+        &current.settings.export_name,
+        &start,
+        &end,
+        &readings,
+        alert.as_deref(),
+    );
     download(
         &format!("blood-pressure-{start}-to-{end}.pdf"),
         "application/pdf",

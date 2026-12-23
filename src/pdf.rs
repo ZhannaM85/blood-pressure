@@ -12,10 +12,17 @@ const PAGE_WIDTH: f32 = 595.0;
 const PAGE_HEIGHT: f32 = 842.0;
 const MARGIN: f32 = 40.0;
 
-pub fn render(dict: Dict, name: &str, start: &str, end: &str, readings: &[Reading]) -> Vec<u8> {
+pub fn render(
+    dict: Dict,
+    name: &str,
+    start: &str,
+    end: &str,
+    readings: &[Reading],
+    alert: Option<&str>,
+) -> Vec<u8> {
     let face = Face::parse(FONT_BYTES, 0).expect("embedded font");
     let summary = average(readings);
-    let pages = layout(&face, dict, name, start, end, readings, summary);
+    let pages = layout(&face, dict, name, start, end, readings, summary, alert);
     let mut used = BTreeMap::new();
     let streams: Vec<Vec<u8>> = pages
         .iter()
@@ -31,6 +38,7 @@ struct Draw {
     text: String,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn layout(
     face: &Face<'_>,
     dict: Dict,
@@ -39,6 +47,7 @@ fn layout(
     end: &str,
     readings: &[Reading],
     summary: Option<Average>,
+    alert: Option<&str>,
 ) -> Vec<Vec<Draw>> {
     let mut pages = vec![Vec::new()];
     let mut y = PAGE_HEIGHT - MARGIN;
@@ -69,6 +78,9 @@ fn layout(
         format!("{} – {}", dict.format_date(start), dict.format_date(end)),
     );
     line(&mut pages, &mut y, 9.0, 16.0, dict.disclaimer.to_string());
+    if let Some(alert) = alert {
+        line(&mut pages, &mut y, 10.0, 16.0, alert.to_string());
+    }
     if let Some(summary) = summary {
         let pulse = summary
             .pulse
@@ -358,6 +370,7 @@ mod tests {
             "2026-12-07",
             "2026-12-13",
             &[reading],
+            None,
         );
         let text = String::from_utf8_lossy(&bytes);
         assert!(text.contains("%PDF"));

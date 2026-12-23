@@ -1,4 +1,4 @@
-use crate::model::Slot;
+use crate::model::{Alert, Slot};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Locale {
@@ -79,6 +79,13 @@ pub struct Dict {
     pub update_available: &'static str,
     pub reload: &'static str,
     pub reloading: &'static str,
+    pub alert_urgent: &'static str,
+    pub alert_soon: &'static str,
+    pub alert_info: &'static str,
+    pub alert_very_high: &'static str,
+    pub alert_repeated: &'static str,
+    pub alert_next_visit: &'static str,
+    pub alert_low: &'static str,
 }
 
 impl Dict {
@@ -136,6 +143,56 @@ impl Dict {
         let day = day.trim_start_matches('0');
         format!("{day} {month_name} {year}")
     }
+
+    pub fn alert_title(self, alert: &Alert) -> &'static str {
+        match alert.kind() {
+            crate::model::AlertKind::Urgent => self.alert_urgent,
+            crate::model::AlertKind::Soon => self.alert_soon,
+            crate::model::AlertKind::Info => self.alert_info,
+        }
+    }
+
+    pub fn alert_reason(self, alert: &Alert) -> String {
+        match alert {
+            Alert::VeryHigh {
+                systolic,
+                diastolic,
+            } => format!(
+                "{} {systolic}/{diastolic}. {}",
+                self.alert_very_high,
+                self.alert_urgent_help()
+            ),
+            Alert::RepeatedHigh { count } => format!("{} ({count}).", self.alert_repeated),
+            Alert::Rising {
+                systolic,
+                diastolic,
+            } => match self.locale {
+                Locale::En => format!("Average up {systolic} / {diastolic} from last week."),
+                Locale::Ru => {
+                    format!("Среднее выше на {systolic} / {diastolic}, чем на прошлой неделе.")
+                }
+            },
+            Alert::AverageHigh {
+                systolic,
+                diastolic,
+            } => format!("{}: {systolic}/{diastolic}.", self.alert_next_visit),
+            Alert::Low {
+                systolic,
+                diastolic,
+            } => format!("{systolic}/{diastolic}. {}", self.alert_low),
+        }
+    }
+
+    fn alert_urgent_help(self) -> &'static str {
+        match self.locale {
+            Locale::En => {
+                "Rest 5 minutes and measure again. If it stays this high, or you have chest pain, shortness of breath, a severe headache, vision changes, weakness, or trouble speaking, call emergency services."
+            }
+            Locale::Ru => {
+                "Отдохните 5 минут и измерьте снова. Если давление остаётся таким же высоким или есть боль в груди, одышка, сильная головная боль, изменения зрения, слабость или нарушение речи, вызовите скорую."
+            }
+        }
+    }
 }
 
 const EN: Dict = Dict {
@@ -186,6 +243,13 @@ const EN: Dict = Dict {
     update_available: "A new version is available.",
     reload: "Reload",
     reloading: "Reloading…",
+    alert_urgent: "Contact emergency services if it stays high",
+    alert_soon: "Contact a doctor",
+    alert_info: "Low reading",
+    alert_very_high: "Very high reading",
+    alert_repeated: "Three or more readings of 160/100 or above in the last 7 days",
+    alert_next_visit: "Seven-day average is at or above 135/85",
+    alert_low: "Low readings without symptoms can be normal. Contact a doctor if there is dizziness or fainting.",
 };
 
 const RU: Dict = Dict {
@@ -236,4 +300,11 @@ const RU: Dict = Dict {
     update_available: "Доступна новая версия.",
     reload: "Обновить",
     reloading: "Обновление…",
+    alert_urgent: "Вызовите скорую, если давление не снижается",
+    alert_soon: "Обратитесь к врачу",
+    alert_info: "Низкое давление",
+    alert_very_high: "Очень высокое значение",
+    alert_repeated: "Три или больше значений 160/100 или выше за последние 7 дней",
+    alert_next_visit: "Среднее за 7 дней не ниже 135/85",
+    alert_low: "Низкие значения без симптомов могут быть обычными. Обратитесь к врачу при головокружении или обмороке.",
 };

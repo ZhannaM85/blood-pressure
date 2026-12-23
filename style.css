@@ -213,6 +213,36 @@ h1 {
   border-color: var(--fill);
 }
 
+.alert-zone {
+  margin: 0 0 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--card);
+}
+
+.alert-zone.urgent {
+  border-color: var(--alert);
+  color: var(--alert);
+}
+
+.alert-zone.soon {
+  border-color: var(--high);
+  color: var(--high);
+}
+
+.alert-zone.info { color: var(--muted); }
+
+.alert-title {
+  margin: 0 0 0.3rem;
+  font-weight: 650;
+}
+
+.alert-reason {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
 .average {
   margin: 0 0 0.9rem;
   font-variant-numeric: tabular-nums;

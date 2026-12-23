@@ -138,6 +138,98 @@ pub fn in_last_days(date: &str, today: &str, days: u16) -> bool {
     delta >= 0 && delta < i32::from(days)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AlertKind {
+    Urgent,
+    Soon,
+    Info,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Alert {
+    VeryHigh { systolic: u16, diastolic: u16 },
+    RepeatedHigh { count: usize },
+    Rising { systolic: i16, diastolic: i16 },
+    AverageHigh { systolic: u16, diastolic: u16 },
+    Low { systolic: u16, diastolic: u16 },
+}
+
+impl Alert {
+    pub fn kind(&self) -> AlertKind {
+        match self {
+            Alert::VeryHigh { .. } => AlertKind::Urgent,
+            Alert::RepeatedHigh { .. } | Alert::Rising { .. } | Alert::AverageHigh { .. } => {
+                AlertKind::Soon
+            }
+            Alert::Low { .. } => AlertKind::Info,
+        }
+    }
+}
+
+pub fn current_alert(book: &Book, today: &str) -> Option<Alert> {
+    let week = book.in_window(today, 7);
+    if let Some(reading) = week
+        .iter()
+        .find(|reading| reading.systolic >= 180 || reading.diastolic >= 120)
+    {
+        return Some(Alert::VeryHigh {
+            systolic: reading.systolic,
+            diastolic: reading.diastolic,
+        });
+    }
+
+    let high_count = week
+        .iter()
+        .filter(|reading| reading.systolic >= 160 || reading.diastolic >= 100)
+        .count();
+    if high_count >= 3 {
+        return Some(Alert::RepeatedHigh { count: high_count });
+    }
+
+    let previous: Vec<Reading> = book
+        .readings
+        .iter()
+        .filter(|reading| in_previous_week(&reading.date, today))
+        .cloned()
+        .collect();
+    if week.len() >= 6
+        && previous.len() >= 6
+        && let (Some(now), Some(before)) = (average(&week), average(&previous))
+    {
+        let systolic = now.systolic as i16 - before.systolic as i16;
+        let diastolic = now.diastolic as i16 - before.diastolic as i16;
+        if systolic >= 10 || diastolic >= 5 {
+            return Some(Alert::Rising {
+                systolic,
+                diastolic,
+            });
+        }
+    }
+
+    if let Some(summary) = average(&week)
+        && (summary.systolic >= 135 || summary.diastolic >= 85)
+    {
+        return Some(Alert::AverageHigh {
+            systolic: summary.systolic,
+            diastolic: summary.diastolic,
+        });
+    }
+
+    week.iter()
+        .find(|reading| reading.systolic < 90 || reading.diastolic < 60)
+        .map(|reading| Alert::Low {
+            systolic: reading.systolic,
+            diastolic: reading.diastolic,
+        })
+}
+
+fn in_previous_week(date: &str, today: &str) -> bool {
+    let Some(delta) = days_between(date, today) else {
+        return false;
+    };
+    (7..14).contains(&delta)
+}
+
 pub fn average(readings: &[Reading]) -> Option<Average> {
     if readings.is_empty() {
         return None;
@@ -336,5 +428,104 @@ mod tests {
         assert_eq!(status(&above, 130, 80), Status::Above);
         let usual = reading("2026-12-13", Slot::Morning, 118, 76, None);
         assert_eq!(status(&usual, 130, 80), Status::Ok);
+    }
+
+    fn book_with(readings: Vec<Reading>) -> Book {
+        Book {
+            readings,
+            ..Book::default()
+        }
+    }
+
+    #[test]
+    fn very_high_alert_beats_other_scenarios() {
+        let book = book_with(vec![
+            reading("2026-12-13", Slot::Morning, 180, 70, None),
+            reading("2026-12-12", Slot::Morning, 160, 100, None),
+            reading("2026-12-11", Slot::Morning, 162, 101, None),
+        ]);
+        assert_eq!(
+            current_alert(&book, "2026-12-13"),
+            Some(Alert::VeryHigh {
+                systolic: 180,
+                diastolic: 70
+            })
+        );
+    }
+
+    #[test]
+    fn three_high_readings_ask_to_contact_a_doctor() {
+        let book = book_with(vec![
+            reading("2026-12-13", Slot::Morning, 160, 90, None),
+            reading("2026-12-12", Slot::Evening, 150, 100, None),
+            reading("2026-12-11", Slot::Night, 161, 95, None),
+        ]);
+        assert_eq!(
+            current_alert(&book, "2026-12-13"),
+            Some(Alert::RepeatedHigh { count: 3 })
+        );
+    }
+
+    #[test]
+    fn rising_week_needs_six_readings_in_each_week() {
+        let mut readings = Vec::new();
+        for day in 8..=13 {
+            readings.push(reading(
+                &format!("2026-12-{day:02}"),
+                Slot::Morning,
+                120,
+                78,
+                None,
+            ));
+        }
+        for day in 1..=5 {
+            readings.push(reading(
+                &format!("2026-12-{day:02}"),
+                Slot::Morning,
+                110,
+                70,
+                None,
+            ));
+        }
+        assert_eq!(
+            current_alert(&book_with(readings.clone()), "2026-12-13"),
+            None
+        );
+
+        readings.push(reading("2026-12-06", Slot::Evening, 110, 70, None));
+        assert_eq!(
+            current_alert(&book_with(readings), "2026-12-13"),
+            Some(Alert::Rising {
+                systolic: 10,
+                diastolic: 8
+            })
+        );
+    }
+
+    #[test]
+    fn average_at_or_above_135_85_is_for_the_next_visit() {
+        let book = book_with(vec![
+            reading("2026-12-13", Slot::Morning, 136, 80, None),
+            reading("2026-12-12", Slot::Morning, 134, 80, None),
+        ]);
+        assert_eq!(
+            current_alert(&book, "2026-12-13"),
+            Some(Alert::AverageHigh {
+                systolic: 135,
+                diastolic: 80
+            })
+        );
+    }
+
+    #[test]
+    fn low_reading_is_information() {
+        let book = book_with(vec![reading("2026-12-13", Slot::Morning, 88, 58, None)]);
+        assert_eq!(
+            current_alert(&book, "2026-12-13"),
+            Some(Alert::Low {
+                systolic: 88,
+                diastolic: 58
+            })
+        );
     }
 }

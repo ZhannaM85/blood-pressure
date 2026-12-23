@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 20,
+        issue: 25,
+        date: "2026-12-23",
+        en: "Today shows one alert when readings suggest contacting a doctor. The PDF includes the same alert.",
+        ru: "На «Сегодня» появляется одно предупреждение, если по записям стоит обратиться к врачу. То же предупреждение есть в PDF.",
+    },
+    ReleaseNote {
         version: 19,
         issue: 28,
         date: "2026-12-23",
