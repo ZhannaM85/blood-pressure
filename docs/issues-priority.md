@@ -81,4 +81,4 @@ _Live feedback. One day, one tier._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#30](https://github.com/ZhannaM85/blood-pressure/issues/30) | 📋 Not started | Boot failure screen: copy diagnostic logs | Follow-up to #28. VPN still blocks start. Copy logs from the inline boot script. |
+| [#30](https://github.com/ZhannaM85/blood-pressure/issues/30) | 🔍 Pending validation | Boot failure screen: copy diagnostic logs | Copy logs on the boot failure screen. Inline diagnostics; stylesheet 404 lead was a mistyped hash. |

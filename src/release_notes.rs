@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 20,
+        issue: 30,
+        date: "2026-12-23",
+        en: "If the app does not start, Copy logs puts a startup report on the clipboard.",
+        ru: "Если приложение не запускается, «Скопировать журнал» копирует отчёт о запуске.",
+    },
+    ReleaseNote {
         version: 19,
         issue: 28,
         date: "2026-12-23",
