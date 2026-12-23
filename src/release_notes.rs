@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 17,
+        issue: 29,
+        date: "2026-12-23",
+        en: "Edit mode on a slot has a Close button that leaves without saving.",
+        ru: "В режиме правки слота есть кнопка «Закрыть»: можно выйти без сохранения.",
+    },
+    ReleaseNote {
         version: 16,
         issue: 21,
         date: "2026-12-17",

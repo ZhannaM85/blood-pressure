@@ -423,6 +423,20 @@ fn ReadingCard(
                                     <path d="M7 3v5h8" />
                                 </svg>
                             </button>
+                            <button
+                                class="icon-btn"
+                                type="button"
+                                aria-label=move || dict.get().close
+                                on:click=move |_| {
+                                    discard_draft(stored, sys, dia, pulse, time, note, error);
+                                    editing.set(false);
+                                }
+                            >
+                                <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M18 6 6 18" />
+                                    <path d="m6 6 12 12" />
+                                </svg>
+                            </button>
                             <Show when=move || stored.get().is_some()>
                                 <button
                                     class="icon-btn danger"
@@ -753,6 +767,24 @@ fn clear_reading(
 
 fn field(reading: &Option<Reading>, pick: impl Fn(&Reading) -> String) -> String {
     reading.as_ref().map(pick).unwrap_or_default()
+}
+
+fn discard_draft(
+    stored: Memo<Option<Reading>>,
+    sys: RwSignal<String>,
+    dia: RwSignal<String>,
+    pulse: RwSignal<String>,
+    time: RwSignal<String>,
+    note: RwSignal<String>,
+    error: RwSignal<String>,
+) {
+    let (sys_value, dia_value, pulse_value, time_value, note_value) = saved_fields(&stored.get());
+    sys.set(sys_value);
+    dia.set(dia_value);
+    pulse.set(pulse_value);
+    time.set(time_value);
+    note.set(note_value);
+    error.set(String::new());
 }
 
 fn saved_fields(reading: &Option<Reading>) -> (String, String, String, String, String) {
