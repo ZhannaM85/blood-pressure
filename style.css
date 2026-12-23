@@ -55,6 +55,17 @@ button:focus-visible, input:focus-visible {
   font-size: 1.35rem;
 }
 
+.boot p { margin: 0 0 0.85rem; }
+
+.boot-reload {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 1rem;
+}
+
 .app {
   width: min(100%, 28rem);
   margin: 0 auto;

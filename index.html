@@ -18,19 +18,70 @@
     <link data-trunk rel="copy-file" href="public/icon-512.png" />
   </head>
   <body>
-    <p id="boot" class="boot">Blood pressure</p>
+    <div id="boot" class="boot">
+      <p id="boot-title">Blood pressure</p>
+    </div>
     <script>
-      window.addEventListener("TrunkApplicationStarted", function () {
+      (function () {
+        var started = false;
+        var failed = false;
         var boot = document.getElementById("boot");
-        if (boot) boot.remove();
-      });
-      window.addEventListener("unhandledrejection", function (event) {
-        var boot = document.getElementById("boot");
-        if (!boot) return;
-        var reason = event.reason;
-        var message = reason && (reason.message || String(reason));
-        boot.textContent = message || "This page did not start.";
-      });
+        var title = document.getElementById("boot-title");
+        var russian = (navigator.language || "").toLowerCase().indexOf("ru") === 0;
+        var copy = russian
+          ? {
+              title: "Давление",
+              stalled: "Приложение не запустилось. Проверьте соединение и нажмите «Обновить».",
+              reload: "Обновить",
+            }
+          : {
+              title: "Blood pressure",
+              stalled: "This page did not start. Check the connection and tap Reload.",
+              reload: "Reload",
+            };
+
+        document.documentElement.lang = russian ? "ru" : "en";
+        document.title = copy.title;
+        if (title) title.textContent = copy.title;
+
+        function showFailure() {
+          if (started || failed || !boot) return;
+          failed = true;
+          boot.textContent = "";
+          var message = document.createElement("p");
+          message.textContent = copy.stalled;
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "boot-reload";
+          button.textContent = copy.reload;
+          button.addEventListener("click", function () {
+            location.reload();
+          });
+          boot.appendChild(message);
+          boot.appendChild(button);
+        }
+
+        window.addEventListener("TrunkApplicationStarted", function () {
+          started = true;
+          if (boot) boot.remove();
+        });
+        window.addEventListener(
+          "error",
+          function (event) {
+            var target = event.target;
+            if (target && (target.tagName === "SCRIPT" || target.tagName === "LINK")) {
+              showFailure();
+            }
+          },
+          true
+        );
+        window.addEventListener("unhandledrejection", function () {
+          showFailure();
+        });
+        window.setTimeout(function () {
+          if (!started) showFailure();
+        }, 15000);
+      })();
     </script>
   </body>
 </html>
