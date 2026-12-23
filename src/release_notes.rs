@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 18,
+        issue: 27,
+        date: "2026-12-23",
+        en: "Typing in a field no longer zooms the page on iPhone.",
+        ru: "При вводе в поле страница на iPhone больше не увеличивается.",
+    },
+    ReleaseNote {
         version: 17,
         issue: 29,
         date: "2026-12-23",
