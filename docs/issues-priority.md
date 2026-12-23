@@ -74,3 +74,11 @@ _Live feedback. One day, one tier._
 | [#27](https://github.com/ZhannaM85/blood-pressure/issues/27) | 🔍 Pending validation | Page zooms and shifts when typing in a field on iPhone | Inputs are about 14.5px; iOS zooms under 16px. Keep pinch zoom. |
 | [#28](https://github.com/ZhannaM85/blood-pressure/issues/28) | 🔍 Pending validation | Blank page with VPN on; app never starts and shows no error | Boot placeholder never cleared. Find the failing load; show a timeout message with Reload. |
 | [#29](https://github.com/ZhannaM85/blood-pressure/issues/29) | 🔍 Pending validation | Edit mode on a slot has no close button | Add × next to Save. Discards unsaved typing; saves nothing. |
+
+## Tier 9 — 23 Dec 2026
+
+_Live feedback. One day, one tier._
+
+| # | Status | Issue | Notes |
+|---|--------|-------|-------|
+| [#30](https://github.com/ZhannaM85/blood-pressure/issues/30) | 📋 Not started | Boot failure screen: copy diagnostic logs | Follow-up to #28. VPN still blocks start. Copy logs from the inline boot script. |
