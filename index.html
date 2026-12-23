@@ -23,64 +23,343 @@
     </div>
     <script>
       (function () {
+        var LOG_KEY = "bp-boot-log";
         var started = false;
         var failed = false;
+        var probed = {};
         var boot = document.getElementById("boot");
         var title = document.getElementById("boot-title");
         var russian = (navigator.language || "").toLowerCase().indexOf("ru") === 0;
+        var debugOn = /(?:\?|&)debug=1(?:&|$)/.test(location.search);
         var copy = russian
           ? {
               title: "Давление",
-              stalled: "Приложение не запустилось. Проверьте соединение и нажмите «Обновить».",
+              stalled: "Приложение не запустилось. Скопируйте журнал ниже и пришлите его.",
               reload: "Обновить",
+              copyLog: "Скопировать журнал",
+              copied: "Скопировано",
+              logTitle: "Журнал запуска",
             }
           : {
               title: "Blood pressure",
-              stalled: "This page did not start. Check the connection and tap Reload.",
+              stalled: "This page did not start. Copy the log below and send it.",
               reload: "Reload",
+              copyLog: "Copy log",
+              copied: "Copied",
+              logTitle: "Boot log",
             };
+        var session = {
+          startedAt: new Date().toISOString(),
+          href: location.href,
+          ua: navigator.userAgent,
+          language: navigator.language || "",
+          online: navigator.onLine,
+          standalone: !!(window.navigator.standalone || window.matchMedia("(display-mode: standalone)").matches),
+          wasm: typeof WebAssembly,
+          logs: [],
+        };
 
         document.documentElement.lang = russian ? "ru" : "en";
         document.title = copy.title;
         if (title) title.textContent = copy.title;
 
-        function showFailure() {
-          if (started || failed || !boot) return;
-          failed = true;
-          boot.textContent = "";
-          var message = document.createElement("p");
-          message.textContent = copy.stalled;
-          var button = document.createElement("button");
-          button.type = "button";
-          button.className = "boot-reload";
-          button.textContent = copy.reload;
-          button.addEventListener("click", function () {
-            location.reload();
-          });
-          boot.appendChild(message);
-          boot.appendChild(button);
+        function persist() {
+          try {
+            localStorage.setItem(LOG_KEY, JSON.stringify(session));
+          } catch (error) {}
         }
 
+        function log(event, detail) {
+          var entry = {
+            ms: Math.round(performance.now()),
+            event: event,
+            detail: detail == null ? null : detail,
+          };
+          session.logs.push(entry);
+          persist();
+          if (window.console && console.log) console.log("[bp-boot]", event, detail || "");
+          renderLog();
+        }
+
+        function previousLog() {
+          try {
+            var raw = localStorage.getItem(LOG_KEY + "-prev");
+            return raw ? JSON.parse(raw) : null;
+          } catch (error) {
+            return null;
+          }
+        }
+
+        try {
+          var current = localStorage.getItem(LOG_KEY);
+          if (current) localStorage.setItem(LOG_KEY + "-prev", current);
+        } catch (error) {}
+
+        function logText() {
+          var lines = [
+            "Blood pressure boot log",
+            "startedAt: " + session.startedAt,
+            "href: " + session.href,
+            "ua: " + session.ua,
+            "language: " + session.language,
+            "online: " + session.online,
+            "standalone: " + session.standalone,
+            "wasm: " + session.wasm,
+            "",
+          ];
+          session.logs.forEach(function (entry) {
+            lines.push(
+              "+" +
+                entry.ms +
+                "ms " +
+                entry.event +
+                (entry.detail == null ? "" : " " + JSON.stringify(entry.detail))
+            );
+          });
+          var previous = previousLog();
+          if (previous && previous.logs) {
+            lines.push("", "Previous boot " + (previous.startedAt || ""));
+            previous.logs.forEach(function (entry) {
+              lines.push(
+                "+" +
+                  entry.ms +
+                  "ms " +
+                  entry.event +
+                  (entry.detail == null ? "" : " " + JSON.stringify(entry.detail))
+              );
+            });
+          }
+          return lines.join("\n");
+        }
+
+        function ensureDebug() {
+          var panel = document.getElementById("boot-debug");
+          if (panel) return panel;
+          panel = document.createElement("section");
+          panel.id = "boot-debug";
+          panel.className = "boot-debug";
+          var heading = document.createElement("h2");
+          heading.textContent = copy.logTitle;
+          var pre = document.createElement("pre");
+          pre.id = "boot-debug-log";
+          var copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "boot-reload";
+          copyBtn.id = "boot-copy";
+          copyBtn.textContent = copy.copyLog;
+          copyBtn.addEventListener("click", function () {
+            var text = logText();
+            function done() {
+              copyBtn.textContent = copy.copied;
+            }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).then(done, function () {
+                fallbackCopy(text);
+                done();
+              });
+            } else {
+              fallbackCopy(text);
+              done();
+            }
+          });
+          panel.appendChild(heading);
+          panel.appendChild(copyBtn);
+          panel.appendChild(pre);
+          document.body.appendChild(panel);
+          return panel;
+        }
+
+        function fallbackCopy(text) {
+          var area = document.createElement("textarea");
+          area.value = text;
+          document.body.appendChild(area);
+          area.select();
+          try {
+            document.execCommand("copy");
+          } catch (error) {}
+          area.remove();
+        }
+
+        function renderLog() {
+          if (!debugOn && !failed) return;
+          ensureDebug();
+          var pre = document.getElementById("boot-debug-log");
+          if (pre) pre.textContent = logText();
+        }
+
+        function showFailure(reason) {
+          if (started || failed) return;
+          failed = true;
+          log("boot-failed", reason || "timeout-or-load-error");
+          if (boot) {
+            boot.textContent = "";
+            var message = document.createElement("p");
+            message.textContent = copy.stalled;
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "boot-reload";
+            button.textContent = copy.reload;
+            button.addEventListener("click", function () {
+              location.reload();
+            });
+            boot.appendChild(message);
+            boot.appendChild(button);
+          }
+          debugOn = true;
+          renderLog();
+        }
+
+        function probe(url, kind) {
+          if (!url || probed[url]) return;
+          probed[url] = true;
+          var t0 = performance.now();
+          log("probe-start", { kind: kind, url: url });
+          fetch(url, { cache: "no-store" })
+            .then(function (response) {
+              return response.arrayBuffer().then(function (buffer) {
+                var type = response.headers.get("content-type") || "";
+                log("probe-done", {
+                  kind: kind,
+                  url: url,
+                  status: response.status,
+                  ok: response.ok,
+                  type: type,
+                  bytes: buffer.byteLength,
+                  ms: Math.round(performance.now() - t0),
+                  wasmOk: kind !== "wasm" || type.indexOf("wasm") !== -1,
+                });
+                if (kind === "js") {
+                  var text = new TextDecoder().decode(buffer);
+                  var match = text.match(/['"]([^'"]+\.wasm)['"]/);
+                  if (match) probe(new URL(match[1], url).href, "wasm");
+                }
+              });
+            })
+            .catch(function (error) {
+              log("probe-fail", {
+                kind: kind,
+                url: url,
+                error: String(error && error.message ? error.message : error),
+                ms: Math.round(performance.now() - t0),
+              });
+            });
+        }
+
+        function scanAssets() {
+          var nodes = document.querySelectorAll("script[src], link[href]");
+          for (var i = 0; i < nodes.length; i += 1) {
+            var node = nodes[i];
+            var url = node.src || node.href;
+            if (!url) continue;
+            if (/\.wasm(\?|$)/.test(url)) probe(url, "wasm");
+            if (/\.js(\?|$)/.test(url)) probe(url, "js");
+          }
+          var entries = performance.getEntriesByType("resource");
+          for (var j = 0; j < entries.length; j += 1) {
+            var name = entries[j].name;
+            if (/\.wasm(\?|$)/.test(name)) probe(name, "wasm");
+            if (/\.js(\?|$)/.test(name)) probe(name, "js");
+          }
+        }
+
+        log("boot-script", {
+          href: location.href,
+          readyState: document.readyState,
+          online: navigator.onLine,
+        });
+
+        window.addEventListener("online", function () {
+          log("online", true);
+        });
+        window.addEventListener("offline", function () {
+          log("offline", true);
+        });
         window.addEventListener("TrunkApplicationStarted", function () {
           started = true;
+          log("trunk-started", { ms: Math.round(performance.now()) });
           if (boot) boot.remove();
+          if (debugOn) renderLog();
         });
         window.addEventListener(
           "error",
           function (event) {
             var target = event.target;
+            var detail = {
+              message: event.message || null,
+              source: event.filename || null,
+              tag: target && target.tagName ? target.tagName : null,
+              url: target && (target.src || target.href) ? target.src || target.href : null,
+            };
+            log("window-error", detail);
             if (target && (target.tagName === "SCRIPT" || target.tagName === "LINK")) {
-              showFailure();
+              showFailure("asset-error");
             }
           },
           true
         );
-        window.addEventListener("unhandledrejection", function () {
-          showFailure();
+        window.addEventListener("unhandledrejection", function (event) {
+          var reason = event.reason;
+          log("unhandledrejection", {
+            message: reason && (reason.message || String(reason)),
+          });
+          showFailure("unhandledrejection");
         });
+
+        if (window.PerformanceObserver) {
+          try {
+            var observer = new PerformanceObserver(function (list) {
+              list.getEntries().forEach(function (entry) {
+                if (
+                  entry.initiatorType === "script" ||
+                  entry.initiatorType === "link" ||
+                  /\.(js|wasm|css)(\?|$)/.test(entry.name)
+                ) {
+                  log("resource", {
+                    name: entry.name,
+                    type: entry.initiatorType,
+                    duration: Math.round(entry.duration),
+                    transfer: entry.transferSize,
+                    decoded: entry.decodedBodySize,
+                  });
+                }
+              });
+              scanAssets();
+            });
+            observer.observe({ type: "resource", buffered: true });
+          } catch (error) {
+            log("perf-observer-fail", String(error));
+          }
+        }
+
+        if (navigator.serviceWorker) {
+          navigator.serviceWorker.getRegistrations().then(
+            function (regs) {
+              log(
+                "service-workers",
+                regs.map(function (reg) {
+                  return reg.scope;
+                })
+              );
+            },
+            function (error) {
+              log("service-workers-fail", String(error));
+            }
+          );
+        } else {
+          log("service-workers", "unsupported");
+        }
+
+        window.setTimeout(scanAssets, 500);
+        window.setTimeout(scanAssets, 2000);
         window.setTimeout(function () {
-          if (!started) showFailure();
+          scanAssets();
+          log("still-waiting", { started: started, failed: failed });
+        }, 8000);
+        window.setTimeout(function () {
+          if (!started) showFailure("timeout-15s");
         }, 15000);
+
+        if (debugOn) renderLog();
       })();
     </script>
   </body>

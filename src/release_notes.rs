@@ -37,8 +37,8 @@ pub const RELEASE_NOTES: &[ReleaseNote] = &[
         version: 19,
         issue: 28,
         date: "2026-12-23",
-        en: "If the app does not start, the page says so and offers Reload instead of staying blank.",
-        ru: "Если приложение не запускается, страница сообщает об этом и предлагает «Обновить», а не остаётся пустой.",
+        en: "If the app does not start, the page shows a boot log you can copy, plus Reload.",
+        ru: "Если приложение не запускается, страница показывает журнал запуска, который можно скопировать, и кнопку «Обновить».",
     },
     ReleaseNote {
         version: 18,

@@ -66,6 +66,31 @@ button:focus-visible, input:focus-visible {
   font-size: 1rem;
 }
 
+.boot-debug {
+  margin: 0;
+  padding: 0 1rem 1.5rem;
+}
+
+.boot-debug h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+}
+
+.boot-debug pre {
+  margin: 0.75rem 0 0;
+  padding: 0.75rem;
+  max-height: 50svh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--card);
+  color: var(--fg);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .app {
   width: min(100%, 28rem);
   margin: 0 auto;
