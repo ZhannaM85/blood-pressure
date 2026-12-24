@@ -6,6 +6,381 @@
     <title>Blood pressure</title>
     <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
+    <style>
+      .boot { margin: 0; padding: max(0.75rem, env(safe-area-inset-top)) 1rem 1.5rem; font: 1.05rem/1.35 ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      .boot p { margin: 0 0 0.85rem; font-size: 1.2rem; }
+      .boot-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.85rem; }
+      .boot-reload, .boot-copy { min-height: 2.75rem; padding: 0 1rem; border-radius: 0.8rem; border: 1px solid #cfc9bd; background: #fffcf8; font: inherit; font-size: 1rem; }
+      .boot-log { margin: 0; padding: 0.75rem; max-height: 50vh; overflow: auto; white-space: pre-wrap; word-break: break-word; border: 1px solid #cfc9bd; border-radius: 0.8rem; background: #fffcf8; font: 0.8rem/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; -webkit-user-select: text; user-select: text; }
+    </style>
+    <script>
+      (function () {
+        var t0 = Date.now();
+        var started = false;
+        var failed = false;
+        var timeoutFired = false;
+        var pendingFailure = false;
+        var version = "unknown";
+        var steps = [];
+        var errors = [];
+        var rejections = [];
+        var assets = [];
+        var probes = [];
+        var russian = (navigator.language || "").toLowerCase().indexOf("ru") === 0;
+        var copy = russian
+          ? {
+              title: "Давление",
+              stalled: "Приложение не запустилось. Проверьте соединение и нажмите «Обновить».",
+              reload: "Обновить",
+              copyLogs: "Скопировать журнал",
+              copied: "Скопировано",
+              copyFailed: "Не удалось скопировать",
+            }
+          : {
+              title: "Blood pressure",
+              stalled: "This page did not start. Check the connection and tap Reload.",
+              reload: "Reload",
+              copyLogs: "Copy logs",
+              copied: "Copied",
+              copyFailed: "Could not copy",
+            };
+
+        function stamp() {
+          return "+" + (Date.now() - t0) + "ms";
+        }
+        function step(name) {
+          steps.push(stamp() + " " + name);
+        }
+        function textOf(value) {
+          if (value == null) return "";
+          if (typeof value === "string") return value;
+          if (value && value.message) return String(value.message);
+          try {
+            return String(value);
+          } catch (e) {
+            return "unprintable";
+          }
+        }
+        function addError(line) {
+          errors.push(stamp() + " " + line);
+        }
+        step("boot-script");
+        document.documentElement.lang = russian ? "ru" : "en";
+        document.title = copy.title;
+
+        function relaxStylesheet(link) {
+          if (!link || link.tagName !== "LINK") return;
+          var rel = (link.getAttribute("rel") || "").toLowerCase();
+          if (rel.indexOf("stylesheet") === -1 || link.dataset.bootAsync === "1") return;
+          link.dataset.bootAsync = "1";
+          link.media = "print";
+          var restore = function () {
+            link.media = "all";
+            step("css-ready " + (link.href || ""));
+          };
+          link.addEventListener("load", restore);
+          link.addEventListener("error", function () {
+            link.media = "all";
+            step("css-error " + (link.href || ""));
+          });
+          try {
+            if (link.sheet) restore();
+          } catch (e) {}
+        }
+        function scanLinks(root) {
+          var links = (root || document).querySelectorAll("link");
+          for (var i = 0; i < links.length; i++) relaxStylesheet(links[i]);
+        }
+        if (window.MutationObserver) {
+          new MutationObserver(function (records) {
+            for (var i = 0; i < records.length; i++) {
+              var nodes = records[i].addedNodes;
+              for (var j = 0; j < nodes.length; j++) {
+                var node = nodes[j];
+                if (node.tagName === "LINK") relaxStylesheet(node);
+                if (node.querySelectorAll) scanLinks(node);
+              }
+            }
+          }).observe(document.documentElement, { childList: true, subtree: true });
+        }
+
+        if (window.WebAssembly && WebAssembly.instantiateStreaming) {
+          var originalStreaming = WebAssembly.instantiateStreaming.bind(WebAssembly);
+          WebAssembly.instantiateStreaming = function (source, imports) {
+            return Promise.resolve(source).then(function (input) {
+              var url = input && input.url ? input.url : "";
+              step("wasm-streaming " + url);
+              return originalStreaming(input, imports).catch(function (err) {
+                addError("instantiateStreaming failed " + url + " " + textOf(err));
+                var retryUrl = url;
+                if (!retryUrl) throw err;
+                return fetch(retryUrl, { cache: "no-store" }).then(function (response) {
+                  step("wasm-fallback-fetch " + response.status + " " + (response.headers.get("content-type") || ""));
+                  if (!response.ok) throw err;
+                  return response.arrayBuffer();
+                }).then(function (bytes) {
+                  return WebAssembly.instantiate(bytes, imports);
+                });
+              });
+            });
+          };
+        }
+
+        function bootNode() {
+          return document.getElementById("boot");
+        }
+        function buildLog() {
+          var lines = [
+            "Blood pressure boot log",
+            "time: " + new Date().toISOString(),
+            "url: " + location.href,
+            "userAgent: " + navigator.userAgent,
+            "language: " + (navigator.language || ""),
+            "online: " + String(navigator.onLine),
+            "webassembly: " + (window.WebAssembly ? "yes" : "no"),
+            "version: " + version,
+            "timeoutFired: " + (timeoutFired ? "yes" : "no"),
+            "started: " + (started ? "yes" : "no"),
+            "elapsedMs: " + (Date.now() - t0),
+            "steps:",
+          ];
+          lines = lines.concat(steps.length ? steps : ["(none)"]);
+          lines.push("assets:");
+          lines = lines.concat(assets.length ? assets : ["(none)"]);
+          lines.push("probes:");
+          lines = lines.concat(probes.length ? probes : ["(none)"]);
+          lines.push("errors:");
+          lines = lines.concat(errors.length ? errors : ["(none)"]);
+          lines.push("rejections:");
+          lines = lines.concat(rejections.length ? rejections : ["(none)"]);
+          var resources = [];
+          if (window.performance && performance.getEntriesByType) {
+            var entries = performance.getEntriesByType("resource");
+            for (var i = 0; i < entries.length; i++) {
+              var entry = entries[i];
+              resources.push(
+                Math.round(entry.duration) +
+                  "ms " +
+                  (entry.initiatorType || "") +
+                  " " +
+                  entry.name +
+                  " transfer=" +
+                  (entry.transferSize || 0)
+              );
+            }
+          }
+          lines.push("resources:");
+          lines = lines.concat(resources.length ? resources : ["(none)"]);
+          return lines.join("\n");
+        }
+        function copyText(text, onOk, onFail) {
+          function fallback() {
+            var area = document.createElement("textarea");
+            area.value = text;
+            area.setAttribute("readonly", "");
+            area.style.position = "fixed";
+            area.style.top = "0";
+            area.style.left = "0";
+            area.style.width = "1px";
+            area.style.height = "1px";
+            area.style.opacity = "0";
+            document.body.appendChild(area);
+            area.focus();
+            area.select();
+            area.setSelectionRange(0, text.length);
+            var ok = false;
+            try {
+              ok = document.execCommand("copy");
+            } catch (e) {
+              ok = false;
+            }
+            document.body.removeChild(area);
+            return ok;
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(onOk, function () {
+              if (fallback()) onOk();
+              else onFail();
+            });
+            return;
+          }
+          if (fallback()) onOk();
+          else onFail();
+        }
+        function showFailure() {
+          if (started) return;
+          failed = true;
+          var boot = bootNode();
+          if (!boot) {
+            pendingFailure = true;
+            return;
+          }
+          pendingFailure = false;
+          boot.textContent = "";
+          var message = document.createElement("p");
+          message.textContent = copy.stalled;
+          var actions = document.createElement("div");
+          actions.className = "boot-actions";
+          var reload = document.createElement("button");
+          reload.type = "button";
+          reload.className = "boot-reload";
+          reload.textContent = copy.reload;
+          reload.addEventListener("click", function () {
+            location.reload();
+          });
+          var copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "boot-copy";
+          copyBtn.textContent = copy.copyLogs;
+          var logBox = document.createElement("pre");
+          logBox.className = "boot-log";
+          logBox.id = "boot-log";
+          logBox.textContent = buildLog();
+          copyBtn.addEventListener("click", function () {
+            var text = buildLog();
+            logBox.textContent = text;
+            copyText(
+              text,
+              function () {
+                copyBtn.textContent = copy.copied;
+              },
+              function () {
+                copyBtn.textContent = copy.copyFailed;
+              }
+            );
+          });
+          actions.appendChild(reload);
+          actions.appendChild(copyBtn);
+          boot.appendChild(message);
+          boot.appendChild(actions);
+          boot.appendChild(logBox);
+        }
+        function refreshLog() {
+          var box = document.getElementById("boot-log");
+          if (box) box.textContent = buildLog();
+        }
+
+        window.addEventListener("TrunkApplicationStarted", function () {
+          started = true;
+          step("trunk-started");
+          var boot = bootNode();
+          if (boot) boot.remove();
+        });
+        window.addEventListener(
+          "error",
+          function (event) {
+            var target = event.target;
+            if (target && target !== window && (target.tagName === "SCRIPT" || target.tagName === "LINK")) {
+              var url = target.src || target.href || "";
+              var kind = target.tagName === "SCRIPT" ? "js" : (target.rel || "link");
+              assets.push(stamp() + " failed " + kind + " " + url);
+              addError("asset " + kind + " " + url);
+              if (target.tagName === "SCRIPT" || (target.rel || "").indexOf("modulepreload") !== -1) {
+                showFailure();
+              }
+              refreshLog();
+              return;
+            }
+            addError(
+              "script " +
+                (event.message || "error") +
+                " " +
+                (event.filename || "") +
+                ":" +
+                (event.lineno || 0)
+            );
+            if (!started) showFailure();
+            refreshLog();
+          },
+          true
+        );
+        window.addEventListener("unhandledrejection", function (event) {
+          var reason = event && event.reason;
+          rejections.push(stamp() + " " + textOf(reason));
+          showFailure();
+          refreshLog();
+        });
+        window.setTimeout(function () {
+          if (started) return;
+          timeoutFired = true;
+          step("timeout-15000");
+          showFailure();
+        }, 15000);
+
+        function absUrl(url) {
+          try {
+            return new URL(url, location.href).href;
+          } catch (e) {
+            return url;
+          }
+        }
+        function probe(kind, url) {
+          if (!url) return;
+          var href = absUrl(url);
+          var startedAt = Date.now();
+          fetch(href, { cache: "no-store" })
+            .then(function (response) {
+              probes.push(
+                kind +
+                  " " +
+                  href +
+                  " status=" +
+                  response.status +
+                  " type=" +
+                  (response.headers.get("content-type") || "") +
+                  " ms=" +
+                  (Date.now() - startedAt)
+              );
+              refreshLog();
+            })
+            .catch(function (err) {
+              probes.push(kind + " " + href + " error=" + textOf(err) + " ms=" + (Date.now() - startedAt));
+              refreshLog();
+            });
+        }
+        function discoverAndProbe() {
+          scanLinks(document);
+          var title = document.getElementById("boot-title");
+          if (title) title.textContent = copy.title;
+          if (pendingFailure) showFailure();
+          step("dom-ready");
+          var cssLinks = document.querySelectorAll("link");
+          for (var i = 0; i < cssLinks.length; i++) {
+            var rel = (cssLinks[i].getAttribute("rel") || "").toLowerCase();
+            if (rel.indexOf("stylesheet") !== -1) probe("css", cssLinks[i].href);
+            if (rel.indexOf("modulepreload") !== -1) probe("js", cssLinks[i].href);
+            if (cssLinks[i].getAttribute("as") === "fetch") probe("wasm", cssLinks[i].href);
+          }
+          var scripts = document.querySelectorAll("script[type=module]");
+          for (var s = 0; s < scripts.length; s++) {
+            var text = scripts[s].textContent || "";
+            var jsMatch = text.match(/from\s+['"]([^'"]+)['"]/);
+            var wasmMatch = text.match(/module_or_path:\s*['"]([^'"]+)['"]/);
+            if (jsMatch) probe("js", jsMatch[1]);
+            if (wasmMatch) probe("wasm", wasmMatch[1]);
+          }
+          probe("version", "version.json");
+          fetch("version.json", { cache: "no-store" })
+            .then(function (response) {
+              return response.ok ? response.json() : null;
+            })
+            .then(function (data) {
+              if (data && data.version) version = data.version;
+              step("version " + version);
+              refreshLog();
+            })
+            .catch(function (err) {
+              addError("version.json " + textOf(err));
+              refreshLog();
+            });
+        }
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", discoverAndProbe);
+        } else {
+          discoverAndProbe();
+        }
+      })();
+    </script>
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-192.png" />
@@ -21,346 +396,5 @@
     <div id="boot" class="boot">
       <p id="boot-title">Blood pressure</p>
     </div>
-    <script>
-      (function () {
-        var LOG_KEY = "bp-boot-log";
-        var started = false;
-        var failed = false;
-        var probed = {};
-        var boot = document.getElementById("boot");
-        var title = document.getElementById("boot-title");
-        var russian = (navigator.language || "").toLowerCase().indexOf("ru") === 0;
-        var debugOn = /(?:\?|&)debug=1(?:&|$)/.test(location.search);
-        var copy = russian
-          ? {
-              title: "Давление",
-              stalled: "Приложение не запустилось. Скопируйте журнал ниже и пришлите его.",
-              reload: "Обновить",
-              copyLog: "Скопировать журнал",
-              copied: "Скопировано",
-              logTitle: "Журнал запуска",
-            }
-          : {
-              title: "Blood pressure",
-              stalled: "This page did not start. Copy the log below and send it.",
-              reload: "Reload",
-              copyLog: "Copy log",
-              copied: "Copied",
-              logTitle: "Boot log",
-            };
-        var session = {
-          startedAt: new Date().toISOString(),
-          href: location.href,
-          ua: navigator.userAgent,
-          language: navigator.language || "",
-          online: navigator.onLine,
-          standalone: !!(window.navigator.standalone || window.matchMedia("(display-mode: standalone)").matches),
-          wasm: typeof WebAssembly,
-          logs: [],
-        };
-
-        document.documentElement.lang = russian ? "ru" : "en";
-        document.title = copy.title;
-        if (title) title.textContent = copy.title;
-
-        function persist() {
-          try {
-            localStorage.setItem(LOG_KEY, JSON.stringify(session));
-          } catch (error) {}
-        }
-
-        function log(event, detail) {
-          var entry = {
-            ms: Math.round(performance.now()),
-            event: event,
-            detail: detail == null ? null : detail,
-          };
-          session.logs.push(entry);
-          persist();
-          if (window.console && console.log) console.log("[bp-boot]", event, detail || "");
-          renderLog();
-        }
-
-        function previousLog() {
-          try {
-            var raw = localStorage.getItem(LOG_KEY + "-prev");
-            return raw ? JSON.parse(raw) : null;
-          } catch (error) {
-            return null;
-          }
-        }
-
-        try {
-          var current = localStorage.getItem(LOG_KEY);
-          if (current) localStorage.setItem(LOG_KEY + "-prev", current);
-        } catch (error) {}
-
-        function logText() {
-          var lines = [
-            "Blood pressure boot log",
-            "startedAt: " + session.startedAt,
-            "href: " + session.href,
-            "ua: " + session.ua,
-            "language: " + session.language,
-            "online: " + session.online,
-            "standalone: " + session.standalone,
-            "wasm: " + session.wasm,
-            "",
-          ];
-          session.logs.forEach(function (entry) {
-            lines.push(
-              "+" +
-                entry.ms +
-                "ms " +
-                entry.event +
-                (entry.detail == null ? "" : " " + JSON.stringify(entry.detail))
-            );
-          });
-          var previous = previousLog();
-          if (previous && previous.logs) {
-            lines.push("", "Previous boot " + (previous.startedAt || ""));
-            previous.logs.forEach(function (entry) {
-              lines.push(
-                "+" +
-                  entry.ms +
-                  "ms " +
-                  entry.event +
-                  (entry.detail == null ? "" : " " + JSON.stringify(entry.detail))
-              );
-            });
-          }
-          return lines.join("\n");
-        }
-
-        function ensureDebug() {
-          var panel = document.getElementById("boot-debug");
-          if (panel) return panel;
-          panel = document.createElement("section");
-          panel.id = "boot-debug";
-          panel.className = "boot-debug";
-          var heading = document.createElement("h2");
-          heading.textContent = copy.logTitle;
-          var pre = document.createElement("pre");
-          pre.id = "boot-debug-log";
-          var copyBtn = document.createElement("button");
-          copyBtn.type = "button";
-          copyBtn.className = "boot-reload";
-          copyBtn.id = "boot-copy";
-          copyBtn.textContent = copy.copyLog;
-          copyBtn.addEventListener("click", function () {
-            var text = logText();
-            function done() {
-              copyBtn.textContent = copy.copied;
-            }
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(text).then(done, function () {
-                fallbackCopy(text);
-                done();
-              });
-            } else {
-              fallbackCopy(text);
-              done();
-            }
-          });
-          panel.appendChild(heading);
-          panel.appendChild(copyBtn);
-          panel.appendChild(pre);
-          document.body.appendChild(panel);
-          return panel;
-        }
-
-        function fallbackCopy(text) {
-          var area = document.createElement("textarea");
-          area.value = text;
-          document.body.appendChild(area);
-          area.select();
-          try {
-            document.execCommand("copy");
-          } catch (error) {}
-          area.remove();
-        }
-
-        function renderLog() {
-          if (!debugOn && !failed) return;
-          ensureDebug();
-          var pre = document.getElementById("boot-debug-log");
-          if (pre) pre.textContent = logText();
-        }
-
-        function showFailure(reason) {
-          if (started || failed) return;
-          failed = true;
-          log("boot-failed", reason || "timeout-or-load-error");
-          if (boot) {
-            boot.textContent = "";
-            var message = document.createElement("p");
-            message.textContent = copy.stalled;
-            var button = document.createElement("button");
-            button.type = "button";
-            button.className = "boot-reload";
-            button.textContent = copy.reload;
-            button.addEventListener("click", function () {
-              location.reload();
-            });
-            boot.appendChild(message);
-            boot.appendChild(button);
-          }
-          debugOn = true;
-          renderLog();
-        }
-
-        function probe(url, kind) {
-          if (!url || probed[url]) return;
-          probed[url] = true;
-          var t0 = performance.now();
-          log("probe-start", { kind: kind, url: url });
-          fetch(url, { cache: "no-store" })
-            .then(function (response) {
-              return response.arrayBuffer().then(function (buffer) {
-                var type = response.headers.get("content-type") || "";
-                log("probe-done", {
-                  kind: kind,
-                  url: url,
-                  status: response.status,
-                  ok: response.ok,
-                  type: type,
-                  bytes: buffer.byteLength,
-                  ms: Math.round(performance.now() - t0),
-                  wasmOk: kind !== "wasm" || type.indexOf("wasm") !== -1,
-                });
-                if (kind === "js") {
-                  var text = new TextDecoder().decode(buffer);
-                  var match = text.match(/['"]([^'"]+\.wasm)['"]/);
-                  if (match) probe(new URL(match[1], url).href, "wasm");
-                }
-              });
-            })
-            .catch(function (error) {
-              log("probe-fail", {
-                kind: kind,
-                url: url,
-                error: String(error && error.message ? error.message : error),
-                ms: Math.round(performance.now() - t0),
-              });
-            });
-        }
-
-        function scanAssets() {
-          var nodes = document.querySelectorAll("script[src], link[href]");
-          for (var i = 0; i < nodes.length; i += 1) {
-            var node = nodes[i];
-            var url = node.src || node.href;
-            if (!url) continue;
-            if (/\.wasm(\?|$)/.test(url)) probe(url, "wasm");
-            if (/\.js(\?|$)/.test(url)) probe(url, "js");
-          }
-          var entries = performance.getEntriesByType("resource");
-          for (var j = 0; j < entries.length; j += 1) {
-            var name = entries[j].name;
-            if (/\.wasm(\?|$)/.test(name)) probe(name, "wasm");
-            if (/\.js(\?|$)/.test(name)) probe(name, "js");
-          }
-        }
-
-        log("boot-script", {
-          href: location.href,
-          readyState: document.readyState,
-          online: navigator.onLine,
-        });
-
-        window.addEventListener("online", function () {
-          log("online", true);
-        });
-        window.addEventListener("offline", function () {
-          log("offline", true);
-        });
-        window.addEventListener("TrunkApplicationStarted", function () {
-          started = true;
-          log("trunk-started", { ms: Math.round(performance.now()) });
-          if (boot) boot.remove();
-          if (debugOn) renderLog();
-        });
-        window.addEventListener(
-          "error",
-          function (event) {
-            var target = event.target;
-            var detail = {
-              message: event.message || null,
-              source: event.filename || null,
-              tag: target && target.tagName ? target.tagName : null,
-              url: target && (target.src || target.href) ? target.src || target.href : null,
-            };
-            log("window-error", detail);
-            if (target && (target.tagName === "SCRIPT" || target.tagName === "LINK")) {
-              showFailure("asset-error");
-            }
-          },
-          true
-        );
-        window.addEventListener("unhandledrejection", function (event) {
-          var reason = event.reason;
-          log("unhandledrejection", {
-            message: reason && (reason.message || String(reason)),
-          });
-          showFailure("unhandledrejection");
-        });
-
-        if (window.PerformanceObserver) {
-          try {
-            var observer = new PerformanceObserver(function (list) {
-              list.getEntries().forEach(function (entry) {
-                if (
-                  entry.initiatorType === "script" ||
-                  entry.initiatorType === "link" ||
-                  /\.(js|wasm|css)(\?|$)/.test(entry.name)
-                ) {
-                  log("resource", {
-                    name: entry.name,
-                    type: entry.initiatorType,
-                    duration: Math.round(entry.duration),
-                    transfer: entry.transferSize,
-                    decoded: entry.decodedBodySize,
-                  });
-                }
-              });
-              scanAssets();
-            });
-            observer.observe({ type: "resource", buffered: true });
-          } catch (error) {
-            log("perf-observer-fail", String(error));
-          }
-        }
-
-        if (navigator.serviceWorker) {
-          navigator.serviceWorker.getRegistrations().then(
-            function (regs) {
-              log(
-                "service-workers",
-                regs.map(function (reg) {
-                  return reg.scope;
-                })
-              );
-            },
-            function (error) {
-              log("service-workers-fail", String(error));
-            }
-          );
-        } else {
-          log("service-workers", "unsupported");
-        }
-
-        window.setTimeout(scanAssets, 500);
-        window.setTimeout(scanAssets, 2000);
-        window.setTimeout(function () {
-          scanAssets();
-          log("still-waiting", { started: started, failed: failed });
-        }, 8000);
-        window.setTimeout(function () {
-          if (!started) showFailure("timeout-15s");
-        }, 15000);
-
-        if (debugOn) renderLog();
-      })();
-    </script>
   </body>
 </html>

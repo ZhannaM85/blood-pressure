@@ -27,25 +27,39 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
-        version: 21,
+        version: 23,
         issue: 26,
         date: "2026-12-23",
         en: "Charts shows systolic, diastolic, and pulse on one screen. Tap a point for the reading.",
         ru: "На «Графиках» верхнее, нижнее и пульс на одном экране. Нажмите точку, чтобы увидеть запись.",
     },
     ReleaseNote {
-        version: 20,
+        version: 22,
         issue: 25,
         date: "2026-12-23",
         en: "Today shows one alert when readings suggest contacting a doctor. The PDF includes the same alert.",
         ru: "На «Сегодня» появляется одно предупреждение, если по записям стоит обратиться к врачу. То же предупреждение есть в PDF.",
     },
     ReleaseNote {
+        version: 21,
+        issue: 24,
+        date: "2026-12-24",
+        en: "On Today, a camera button fills a slot from a photo of the A&D UA-780 screen. Check the numbers, then save.",
+        ru: "На «Сегодня» кнопка камеры заполняет слот по фото экрана A&D UA-780. Проверьте числа и сохраните.",
+    },
+    ReleaseNote {
+        version: 20,
+        issue: 30,
+        date: "2026-12-23",
+        en: "If the app does not start, Copy logs puts a startup report on the clipboard.",
+        ru: "Если приложение не запускается, «Скопировать журнал» копирует отчёт о запуске.",
+    },
+    ReleaseNote {
         version: 19,
         issue: 28,
         date: "2026-12-23",
-        en: "If the app does not start, the page shows a boot log you can copy, plus Reload.",
-        ru: "Если приложение не запускается, страница показывает журнал запуска, который можно скопировать, и кнопку «Обновить».",
+        en: "If the app does not start, the page says so and offers Reload instead of staying blank.",
+        ru: "Если приложение не запускается, страница сообщает об этом и предлагает «Обновить», а не остаётся пустой.",
     },
     ReleaseNote {
         version: 18,
