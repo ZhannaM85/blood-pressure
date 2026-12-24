@@ -1,9 +1,15 @@
 mod app;
+mod backup;
+mod clock;
 mod i18n;
+mod lcd;
 mod model;
 mod pdf;
+mod photo;
 mod release_notes;
+mod slot;
 mod store;
+mod today;
 mod update;
 
 fn main() {

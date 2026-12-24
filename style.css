@@ -364,9 +364,11 @@ input {
 }
 
 .icon-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   width: 2.5rem;
   min-height: 2.5rem;
   padding: 0;
@@ -397,10 +399,24 @@ input {
   color: var(--danger);
 }
 
-.icon-btn:disabled {
+.icon-btn:disabled,
+.icon-btn.busy {
   color: var(--muted);
   opacity: 0.35;
   cursor: default;
+}
+
+.photo-file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
 }
 
 .icon-btn.primary:disabled {

@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 21,
+        issue: 24,
+        date: "2026-12-24",
+        en: "On Today, a camera button fills a slot from a photo of the A&D UA-780 screen. Check the numbers, then save.",
+        ru: "На «Сегодня» кнопка камеры заполняет слот по фото экрана A&D UA-780. Проверьте числа и сохраните.",
+    },
+    ReleaseNote {
         version: 20,
         issue: 30,
         date: "2026-12-23",

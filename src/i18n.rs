@@ -79,6 +79,10 @@ pub struct Dict {
     pub update_available: &'static str,
     pub reload: &'static str,
     pub reloading: &'static str,
+    pub photo: &'static str,
+    pub photo_reading: &'static str,
+    pub photo_unreadable: &'static str,
+    pub photo_implausible: &'static str,
 }
 
 impl Dict {
@@ -186,6 +190,10 @@ const EN: Dict = Dict {
     update_available: "A new version is available.",
     reload: "Reload",
     reloading: "Reloading…",
+    photo: "Read from a photo",
+    photo_reading: "Reading the photo…",
+    photo_unreadable: "Could not read the monitor. Try a closer, straight photo of the screen.",
+    photo_implausible: "Those numbers do not look like a blood pressure reading. Try another photo.",
 };
 
 const RU: Dict = Dict {
@@ -236,4 +244,8 @@ const RU: Dict = Dict {
     update_available: "Доступна новая версия.",
     reload: "Обновить",
     reloading: "Обновление…",
+    photo: "Считать с фото",
+    photo_reading: "Читаю фото…",
+    photo_unreadable: "Не удалось прочитать экран. Снимите ближе и ровнее.",
+    photo_implausible: "Эти числа не похожи на запись давления. Попробуйте другое фото.",
 };
