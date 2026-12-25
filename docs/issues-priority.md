@@ -82,3 +82,11 @@ _Live feedback. One day, one tier._
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
 | [#30](https://github.com/ZhannaM85/blood-pressure/issues/30) | 🔍 Pending validation | Boot failure screen: copy diagnostic logs | Copy logs on the boot failure screen. Inline diagnostics; stylesheet 404 lead was a mistyped hash. |
+
+## Tier 10 — 25 Dec 2026
+
+_Live feedback. One day, one tier._
+
+| # | Status | Issue | Notes |
+|---|--------|-------|-------|
+| [#31](https://github.com/ZhannaM85/blood-pressure/issues/31) | 🔲 Open | Photo of the UA-780 screen could not be read | Follow-up to #24. A readable 94/63/76 photo failed; the reader needs to work on real monitor shots. |
