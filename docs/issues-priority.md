@@ -91,3 +91,4 @@ _Live feedback. One day, one tier._
 |---|--------|-------|-------|
 | [#31](https://github.com/ZhannaM85/blood-pressure/issues/31) | 🔲 Open | Photo of the UA-780 screen could not be read | Follow-up to #24. A readable 94/63/76 photo failed; the reader needs to work on real monitor shots. |
 | [#32](https://github.com/ZhannaM85/blood-pressure/issues/32) | 🔲 Open | Blank start: cache the app shell like Turtle Steps and My Money | Follow-up to #28/#30. Hashed CSS/JS/WASM 404’d and the page stayed blank. Cache the shell so opening the app does not depend on a fresh network load. |
+| [#33](https://github.com/ZhannaM85/blood-pressure/issues/33) | 🔲 Open | Move the photo icon to the edit screen | Camera sits on every Today card next to the pencil. Show it only while the slot is open for editing. |
