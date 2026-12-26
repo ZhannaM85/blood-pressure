@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 24,
+        issue: 36,
+        date: "2026-12-26",
+        en: "Charts plot one average per day. The x-axis shows the dates, and a tap shows that day's averages.",
+        ru: "На «Графиках» одна средняя точка за день. На оси дат указаны дни, нажатие показывает средние за день.",
+    },
+    ReleaseNote {
         version: 23,
         issue: 26,
         date: "2026-12-23",

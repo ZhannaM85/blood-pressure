@@ -1,6 +1,7 @@
 mod app;
 mod backup;
 mod chart;
+mod charts;
 mod clock;
 mod i18n;
 mod lcd;

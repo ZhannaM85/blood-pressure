@@ -1,19 +1,43 @@
-use crate::model::{Book, Reading, days_between, shift_days};
+use std::collections::BTreeMap;
+
+use crate::model::{Average, Book, Reading, average, days_between, shift_days};
 
 pub const WIDTH: f32 = 320.0;
-pub const HEIGHT: f32 = 210.0;
+pub const HEIGHT: f32 = 242.0;
 pub const LEFT: f32 = 32.0;
 pub const RIGHT: f32 = 292.0;
 pub const TOP: f32 = 12.0;
 pub const BOTTOM: f32 = 178.0;
 
+const LABEL_CHAR_W: f32 = 4.8;
+const LABEL_GAP: f32 = 4.0;
+const LABEL_EDGE: f32 = 4.0;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChartPoint {
-    pub reading: Reading,
+    pub date: String,
+    pub systolic: u16,
+    pub diastolic: u16,
+    pub pulse: Option<u16>,
     pub x: f32,
     pub sys_y: f32,
     pub dia_y: f32,
     pub pulse_y: Option<f32>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct DayMark {
+    pub date: String,
+    pub x: f32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct AxisTick {
+    pub date: String,
+    pub x: f32,
+    pub head: String,
+    pub year: String,
+    pub anchor: &'static str,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -66,23 +90,39 @@ pub fn build(book: &Book, today: &str, range: Option<u16>) -> Option<ChartModel>
         ),
     };
 
-    let pressure_min = ordered
+    let mut by_day: BTreeMap<String, Vec<Reading>> = BTreeMap::new();
+    for reading in ordered {
+        by_day
+            .entry(reading.date.clone())
+            .or_default()
+            .push(reading);
+    }
+
+    let days: Vec<(String, Average)> = by_day
+        .into_iter()
+        .filter_map(|(date, day_readings)| average(&day_readings).map(|summary| (date, summary)))
+        .collect();
+
+    let pressure_min = days
         .iter()
-        .map(|reading| reading.diastolic)
+        .map(|(_, summary)| summary.diastolic)
         .min()
         .unwrap_or(60)
         .min(book.settings.target_diastolic)
         .saturating_sub(10)
         .max(40);
-    let pressure_max = ordered
+    let pressure_max = days
         .iter()
-        .map(|reading| reading.systolic)
+        .map(|(_, summary)| summary.systolic)
         .max()
         .unwrap_or(140)
         .max(book.settings.target_systolic)
         .saturating_add(10)
         .min(250);
-    let pulses: Vec<u16> = ordered.iter().filter_map(|reading| reading.pulse).collect();
+    let pulses: Vec<u16> = days
+        .iter()
+        .filter_map(|(_, summary)| summary.pulse)
+        .collect();
     let pulse_min = pulses
         .iter()
         .copied()
@@ -98,14 +138,17 @@ pub fn build(book: &Book, today: &str, range: Option<u16>) -> Option<ChartModel>
         .saturating_add(8)
         .min(220);
 
-    let points: Vec<ChartPoint> = ordered
+    let points: Vec<ChartPoint> = days
         .iter()
-        .map(|reading| ChartPoint {
-            x: x_of(&reading.date, &reading.time, reading.slot, &start, &end),
-            sys_y: y_of(reading.systolic, pressure_min, pressure_max),
-            dia_y: y_of(reading.diastolic, pressure_min, pressure_max),
-            pulse_y: reading.pulse.map(|pulse| y_of(pulse, pulse_min, pulse_max)),
-            reading: reading.clone(),
+        .map(|(date, summary)| ChartPoint {
+            x: x_of_day(date, &start, &end),
+            sys_y: y_of(summary.systolic, pressure_min, pressure_max),
+            dia_y: y_of(summary.diastolic, pressure_min, pressure_max),
+            pulse_y: summary.pulse.map(|pulse| y_of(pulse, pulse_min, pulse_max)),
+            date: date.clone(),
+            systolic: summary.systolic,
+            diastolic: summary.diastolic,
+            pulse: summary.pulse,
         })
         .collect();
 
@@ -125,6 +168,134 @@ pub fn build(book: &Book, today: &str, range: Option<u16>) -> Option<ChartModel>
     })
 }
 
+pub fn day_marks(start: &str, end: &str) -> Vec<DayMark> {
+    let Some(span) = days_between(start, end) else {
+        return Vec::new();
+    };
+    if span < 0 {
+        return Vec::new();
+    }
+    (0..=span)
+        .filter_map(|offset| {
+            let date = shift_days(start, offset)?;
+            Some(DayMark {
+                x: x_of_day(&date, start, end),
+                date,
+            })
+        })
+        .collect()
+}
+
+pub fn pick_axis_ticks(marks: &[DayMark], format_date: impl Fn(&str) -> String) -> Vec<AxisTick> {
+    if marks.is_empty() {
+        return Vec::new();
+    }
+
+    let candidates: Vec<Candidate> = marks
+        .iter()
+        .map(|mark| {
+            let formatted = format_date(&mark.date);
+            let (head, year) = split_formatted_date(&formatted);
+            let width = tick_width(&head, &year);
+            Candidate {
+                date: mark.date.clone(),
+                x: mark.x,
+                head,
+                year,
+                width,
+            }
+        })
+        .collect();
+
+    if candidates.len() == 1 {
+        return vec![fitted_tick(&candidates[0])];
+    }
+
+    let last_index = candidates.len() - 1;
+    let mut chosen: Vec<AxisTick> = vec![fitted_tick(&candidates[0])];
+
+    for candidate in candidates.iter().take(last_index).skip(1) {
+        let tick = fitted_tick(candidate);
+        let previous = chosen.last().expect("first tick");
+        let last = fitted_tick(&candidates[last_index]);
+        if !ticks_overlap(previous, &tick) && !ticks_overlap(&tick, &last) {
+            chosen.push(tick);
+        }
+    }
+
+    let last = fitted_tick(&candidates[last_index]);
+    while chosen.len() > 1 && ticks_overlap(chosen.last().expect("tick"), &last) {
+        chosen.pop();
+    }
+    if ticks_overlap(chosen.last().expect("first tick"), &last) {
+        return chosen;
+    }
+    chosen.push(last);
+    chosen
+}
+
+struct Candidate {
+    date: String,
+    x: f32,
+    head: String,
+    year: String,
+    width: f32,
+}
+
+fn tick_from(candidate: &Candidate, anchor: &'static str) -> AxisTick {
+    AxisTick {
+        date: candidate.date.clone(),
+        x: candidate.x,
+        head: candidate.head.clone(),
+        year: candidate.year.clone(),
+        anchor,
+    }
+}
+
+fn fitted_tick(candidate: &Candidate) -> AxisTick {
+    let mut tick = tick_from(candidate, "middle");
+    let (left, right) = tick_bounds(&tick, candidate.width);
+    if left < LABEL_EDGE {
+        tick.anchor = "start";
+        tick.x = LABEL_EDGE;
+    } else if right > WIDTH - LABEL_EDGE {
+        tick.anchor = "end";
+        tick.x = WIDTH - LABEL_EDGE;
+    }
+    tick
+}
+
+fn tick_width(head: &str, year: &str) -> f32 {
+    let head_w = head.chars().count() as f32 * LABEL_CHAR_W;
+    let year_w = year.chars().count() as f32 * LABEL_CHAR_W;
+    head_w.max(year_w).max(18.0)
+}
+
+fn split_formatted_date(formatted: &str) -> (String, String) {
+    match formatted.rsplit_once(' ') {
+        Some((head, year)) if year.len() == 4 && year.bytes().all(|byte| byte.is_ascii_digit()) => {
+            (head.to_string(), year.to_string())
+        }
+        _ => (formatted.to_string(), String::new()),
+    }
+}
+
+fn tick_bounds(tick: &AxisTick, width: f32) -> (f32, f32) {
+    match tick.anchor {
+        "start" => (tick.x, tick.x + width),
+        "end" => (tick.x - width, tick.x),
+        _ => (tick.x - width / 2.0, tick.x + width / 2.0),
+    }
+}
+
+fn ticks_overlap(left: &AxisTick, right: &AxisTick) -> bool {
+    let left_w = tick_width(&left.head, &left.year);
+    let right_w = tick_width(&right.head, &right.year);
+    let (left_a, left_b) = tick_bounds(left, left_w);
+    let (right_a, right_b) = tick_bounds(right, right_w);
+    left_a < right_b + LABEL_GAP && right_a < left_b + LABEL_GAP
+}
+
 fn segments(points: &[ChartPoint], y_of_point: impl Fn(&ChartPoint) -> Option<f32>) -> Vec<String> {
     let mut paths = Vec::new();
     let mut current = String::new();
@@ -139,7 +310,7 @@ fn segments(points: &[ChartPoint], y_of_point: impl Fn(&ChartPoint) -> Option<f3
             continue;
         };
         let gap = last_date
-            .and_then(|date| days_between(date, &point.reading.date))
+            .and_then(|date| days_between(date, &point.date))
             .is_some_and(|delta| delta > 1);
         if current.is_empty() || gap {
             if !current.is_empty() {
@@ -149,7 +320,7 @@ fn segments(points: &[ChartPoint], y_of_point: impl Fn(&ChartPoint) -> Option<f3
         } else {
             current.push_str(&format!(" L {:.1} {:.1}", point.x, y));
         }
-        last_date = Some(point.reading.date.as_str());
+        last_date = Some(point.date.as_str());
     }
     if !current.is_empty() {
         paths.push(current);
@@ -157,37 +328,10 @@ fn segments(points: &[ChartPoint], y_of_point: impl Fn(&ChartPoint) -> Option<f3
     paths
 }
 
-fn x_of(date: &str, time: &str, slot: crate::model::Slot, start: &str, end: &str) -> f32 {
+pub fn x_of_day(date: &str, start: &str, end: &str) -> f32 {
     let span = days_between(start, end).unwrap_or(0).max(0) as f32 + 1.0;
     let day = days_between(start, date).unwrap_or(0).max(0) as f32;
-    let frac = day_fraction(time, slot);
-    LEFT + ((day + frac) / span) * (RIGHT - LEFT)
-}
-
-fn day_fraction(time: &str, slot: crate::model::Slot) -> f32 {
-    let clock = if time.len() >= 5 {
-        time
-    } else {
-        default_time(slot)
-    };
-    let hours = clock
-        .get(0..2)
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(8.0);
-    let minutes = clock
-        .get(3..5)
-        .and_then(|value| value.parse::<f32>().ok())
-        .unwrap_or(0.0);
-    ((hours * 60.0 + minutes) / 1440.0).clamp(0.0, 0.999)
-}
-
-fn default_time(slot: crate::model::Slot) -> &'static str {
-    match slot {
-        crate::model::Slot::Morning => "08:00",
-        crate::model::Slot::Afternoon => "13:00",
-        crate::model::Slot::Evening => "19:00",
-        crate::model::Slot::Night => "22:00",
-    }
+    LEFT + ((day + 0.5) / span) * (RIGHT - LEFT)
 }
 
 fn y_of(value: u16, min: u16, max: u16) -> f32 {
@@ -203,38 +347,5 @@ pub fn tooltip_origin(x: f32, y: f32) -> (f32, f32) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::model::{Book, Reading, Slot};
-
-    fn reading(date: &str, slot: Slot, time: &str, systolic: u16, diastolic: u16) -> Reading {
-        Reading {
-            date: date.into(),
-            slot,
-            systolic,
-            diastolic,
-            pulse: Some(70),
-            time: time.into(),
-            note: String::new(),
-        }
-    }
-
-    #[test]
-    fn later_slot_time_sits_farther_right_on_the_same_day() {
-        let mut book = Book::default();
-        book.upsert(reading("2026-12-13", Slot::Morning, "08:00", 120, 80));
-        book.upsert(reading("2026-12-13", Slot::Evening, "19:00", 124, 82));
-        let chart = build(&book, "2026-12-13", Some(7)).unwrap();
-        assert!(chart.points[0].x < chart.points[1].x);
-    }
-
-    #[test]
-    fn a_missing_day_breaks_the_line() {
-        let mut book = Book::default();
-        book.upsert(reading("2026-12-11", Slot::Morning, "08:00", 120, 80));
-        book.upsert(reading("2026-12-13", Slot::Morning, "08:00", 122, 81));
-        let chart = build(&book, "2026-12-13", Some(7)).unwrap();
-        assert_eq!(chart.sys_segments.len(), 2);
-        assert!(chart.sys_segments.iter().all(|path| !path.contains('L')));
-    }
-}
+#[path = "chart_tests.rs"]
+mod tests;
