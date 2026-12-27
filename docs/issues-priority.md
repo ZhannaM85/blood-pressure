@@ -96,3 +96,11 @@ _Live feedback. One day, one tier._
 | [#35](https://github.com/ZhannaM85/blood-pressure/issues/35) | 🔲 Open | Charts: toggle systolic, diastolic, and pulse on the plot | Follow-up to #26. Legend labels are not controls. Let the user include or exclude each line. |
 | [#36](https://github.com/ZhannaM85/blood-pressure/issues/36) | 🔍 Pending validation | Charts: one daily average per day, with dates on the x-scale | Follow-up to #26. Plot the day's average, not each slot. Label the x-axis with dates. |
 | [#37](https://github.com/ZhannaM85/blood-pressure/issues/37) | 🔲 Open | Charts: add a dashed grid, 5 to 7 horizontal lines and vertical lines | Follow-up to #26. Only the two target lines are dashed today. Add a fuller dashed grid. |
+
+## Tier 11 — 27 Dec 2026
+
+_Live feedback. One day, one tier._
+
+| # | Status | Issue | Notes |
+|---|--------|-------|-------|
+| [#38](https://github.com/ZhannaM85/blood-pressure/issues/38) | 🔲 Open | App still does not start with VPN on | Follow-up to #28/#30/#32. CSS and version load; timeout fires; the page loads only after the VPN is off. |
