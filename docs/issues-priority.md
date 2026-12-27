@@ -103,4 +103,4 @@ _Live feedback. One day, one tier._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#38](https://github.com/ZhannaM85/blood-pressure/issues/38) | 🔲 Open | App still does not start with VPN on | Follow-up to #28/#30/#32. CSS and version load; timeout fires; the page loads only after the VPN is off. |
+| [#38](https://github.com/ZhannaM85/blood-pressure/issues/38) | 🔍 Pending validation | App still does not start with VPN on | Follow-up to #28/#30/#32. Load WASM as bytes, fall back to a `.bin` copy, and cache the shell for the next open. |

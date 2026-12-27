@@ -38,6 +38,13 @@ jobs:
           APP_VERSION: ${{ github.sha }}
         run: trunk build --release --public-url /blood-pressure/ --no-sri true
 
+      - name: Publish a fallback WASM copy
+        run: |
+          shopt -s nullglob
+          for wasm in dist/*_bg.wasm; do
+            cp "$wasm" "${wasm%.wasm}.bin"
+          done
+
       - run: touch dist/.nojekyll
 
       - uses: actions/configure-pages@v5

@@ -64,9 +64,140 @@
         function addError(line) {
           errors.push(stamp() + " " + line);
         }
+        function absUrl(url) {
+          try {
+            return new URL(url, location.href).href;
+          } catch (e) {
+            return url;
+          }
+        }
         step("boot-script");
         document.documentElement.lang = russian ? "ru" : "en";
         document.title = copy.title;
+
+        var originalFetch = window.fetch.bind(window);
+        var wasmBytesPromise = null;
+        var CACHE = "bp-shell-v1";
+
+        function isWasmUrl(url) {
+          return /_bg\.(?:wasm|bin)(?:[?#]|$)/i.test(url || "");
+        }
+        function isWasmMagic(bytes) {
+          var view = new Uint8Array(bytes);
+          return (
+            view.length >= 4 &&
+            view[0] === 0x00 &&
+            view[1] === 0x61 &&
+            view[2] === 0x73 &&
+            view[3] === 0x6d
+          );
+        }
+        function fetchWithTimeout(url, ms) {
+          var controller = window.AbortController ? new AbortController() : null;
+          var init = { cache: "default", credentials: "same-origin" };
+          if (controller) init.signal = controller.signal;
+          var pending = originalFetch(url, init);
+          if (!controller) return pending;
+          return new Promise(function (resolve, reject) {
+            var timer = window.setTimeout(function () {
+              controller.abort();
+              reject(new Error("timeout " + url));
+            }, ms);
+            pending.then(
+              function (response) {
+                window.clearTimeout(timer);
+                resolve(response);
+              },
+              function (err) {
+                window.clearTimeout(timer);
+                reject(err);
+              }
+            );
+          });
+        }
+        function fetchWithTimeoutBody(response, url, ms) {
+          return new Promise(function (resolve, reject) {
+            var timer = window.setTimeout(function () {
+              reject(new Error("body timeout " + url));
+            }, ms);
+            response.arrayBuffer().then(
+              function (bytes) {
+                window.clearTimeout(timer);
+                resolve(bytes);
+              },
+              function (err) {
+                window.clearTimeout(timer);
+                reject(err);
+              }
+            );
+          });
+        }
+        function wasmCandidates(url) {
+          var href = absUrl(url);
+          var list = [href];
+          if (/\.wasm(?:[?#]|$)/i.test(href)) list.push(href.replace(/\.wasm(?=[?#]|$)/i, ".bin"));
+          return list;
+        }
+        function loadWasmBytes(url) {
+          if (wasmBytesPromise) return wasmBytesPromise;
+          wasmBytesPromise = new Promise(function (resolve, reject) {
+            var candidates = wasmCandidates(url);
+            var lastError = null;
+            function tryCandidate(attempt, index) {
+              if (attempt >= 3) {
+                wasmBytesPromise = null;
+                reject(lastError || new Error("wasm unavailable"));
+                return;
+              }
+              if (index >= candidates.length) {
+                tryCandidate(attempt + 1, 0);
+                return;
+              }
+              var candidate = candidates[index];
+              step("wasm-fetch " + candidate + " #" + (attempt + 1));
+              fetchWithTimeout(candidate, 8000)
+                .then(function (response) {
+                  step(
+                    "wasm-status " +
+                      response.status +
+                      " " +
+                      (response.headers.get("content-type") || "") +
+                      " " +
+                      candidate
+                  );
+                  if (!response.ok) throw new Error("status " + response.status);
+                  return fetchWithTimeoutBody(response, candidate, 8000);
+                })
+                .then(function (bytes) {
+                  if (!isWasmMagic(bytes)) throw new Error("not wasm " + bytes.byteLength);
+                  step("wasm-bytes " + bytes.byteLength);
+                  resolve(bytes);
+                })
+                .catch(function (err) {
+                  lastError = err;
+                  addError("wasm-fetch " + candidate + " " + textOf(err));
+                  tryCandidate(attempt, index + 1);
+                });
+            }
+            tryCandidate(0, 0);
+          });
+          return wasmBytesPromise;
+        }
+        window.fetch = function (input, init) {
+          var url = "";
+          if (typeof input === "string") url = input;
+          else if (input && typeof input.url === "string") url = input.url;
+          if (isWasmUrl(url)) {
+            step("wasm-fetch-intercept " + url);
+            return loadWasmBytes(url).then(function (bytes) {
+              return new Response(bytes.slice(0), {
+                status: 200,
+                headers: { "Content-Type": "application/wasm" },
+              });
+            });
+          }
+          return originalFetch(input, init);
+        };
 
         function relaxStylesheet(link) {
           if (!link || link.tagName !== "LINK") return;
@@ -104,23 +235,18 @@
           }).observe(document.documentElement, { childList: true, subtree: true });
         }
 
-        if (window.WebAssembly && WebAssembly.instantiateStreaming) {
-          var originalStreaming = WebAssembly.instantiateStreaming.bind(WebAssembly);
+        if (window.WebAssembly) {
           WebAssembly.instantiateStreaming = function (source, imports) {
             return Promise.resolve(source).then(function (input) {
               var url = input && input.url ? input.url : "";
-              step("wasm-streaming " + url);
-              return originalStreaming(input, imports).catch(function (err) {
-                addError("instantiateStreaming failed " + url + " " + textOf(err));
-                var retryUrl = url;
-                if (!retryUrl) throw err;
-                return fetch(retryUrl, { cache: "no-store" }).then(function (response) {
-                  step("wasm-fallback-fetch " + response.status + " " + (response.headers.get("content-type") || ""));
-                  if (!response.ok) throw err;
-                  return response.arrayBuffer();
-                }).then(function (bytes) {
-                  return WebAssembly.instantiate(bytes, imports);
-                });
+              step("wasm-instantiate " + url);
+              var bytesPromise =
+                input && typeof input.arrayBuffer === "function"
+                  ? input.arrayBuffer()
+                  : loadWasmBytes(url);
+              return bytesPromise.then(function (bytes) {
+                if (!isWasmMagic(bytes)) throw new Error("wasm body is not a module");
+                return WebAssembly.instantiate(bytes, imports);
               });
             });
           };
@@ -260,11 +386,59 @@
           if (box) box.textContent = buildLog();
         }
 
+        function rememberShell() {
+          if (!window.caches) return;
+          var urls = [absUrl("./"), absUrl("index.html")];
+          var links = document.querySelectorAll("link");
+          for (var i = 0; i < links.length; i++) {
+            var rel = (links[i].getAttribute("rel") || "").toLowerCase();
+            if (
+              rel.indexOf("stylesheet") !== -1 ||
+              rel.indexOf("modulepreload") !== -1 ||
+              links[i].getAttribute("as") === "fetch"
+            ) {
+              if (links[i].href) urls.push(links[i].href);
+            }
+          }
+          var scripts = document.querySelectorAll("script[type=module]");
+          for (var s = 0; s < scripts.length; s++) {
+            var text = scripts[s].textContent || "";
+            var jsMatch = text.match(/from\s+['"]([^'"]+)['"]/);
+            var wasmMatch = text.match(/module_or_path:\s*['"]([^'"]+)['"]/);
+            if (jsMatch) urls.push(absUrl(jsMatch[1]));
+            if (wasmMatch) {
+              urls.push(absUrl(wasmMatch[1]));
+              urls.push(absUrl(wasmMatch[1]).replace(/\.wasm(?=[?#]|$)/i, ".bin"));
+            }
+          }
+          caches.open(CACHE).then(function (cache) {
+            urls.forEach(function (url) {
+              originalFetch(url, { cache: "default", credentials: "same-origin" })
+                .then(function (response) {
+                  if (response && response.ok) return cache.put(url, response);
+                })
+                .catch(function () {});
+            });
+          });
+        }
+        function registerWorker() {
+          if (!navigator.serviceWorker) return;
+          navigator.serviceWorker
+            .register(absUrl("sw.js"), { scope: absUrl("./"), updateViaCache: "none" })
+            .then(function () {
+              step("sw-registered");
+            })
+            .catch(function (err) {
+              addError("sw " + textOf(err));
+            });
+        }
         window.addEventListener("TrunkApplicationStarted", function () {
           started = true;
           step("trunk-started");
           var boot = bootNode();
           if (boot) boot.remove();
+          rememberShell();
+          registerWorker();
         });
         window.addEventListener(
           "error",
@@ -300,20 +474,6 @@
           showFailure();
           refreshLog();
         });
-        window.setTimeout(function () {
-          if (started) return;
-          timeoutFired = true;
-          step("timeout-15000");
-          showFailure();
-        }, 15000);
-
-        function absUrl(url) {
-          try {
-            return new URL(url, location.href).href;
-          } catch (e) {
-            return url;
-          }
-        }
         function probe(kind, url) {
           if (!url) return;
           var href = absUrl(url);
@@ -338,12 +498,7 @@
               refreshLog();
             });
         }
-        function discoverAndProbe() {
-          scanLinks(document);
-          var title = document.getElementById("boot-title");
-          if (title) title.textContent = copy.title;
-          if (pendingFailure) showFailure();
-          step("dom-ready");
+        function probeShell() {
           var cssLinks = document.querySelectorAll("link");
           for (var i = 0; i < cssLinks.length; i++) {
             var rel = (cssLinks[i].getAttribute("rel") || "").toLowerCase();
@@ -360,7 +515,14 @@
             if (wasmMatch) probe("wasm", wasmMatch[1]);
           }
           probe("version", "version.json");
-          fetch("version.json", { cache: "no-store" })
+        }
+        function discoverAndProbe() {
+          scanLinks(document);
+          var title = document.getElementById("boot-title");
+          if (title) title.textContent = copy.title;
+          if (pendingFailure) showFailure();
+          step("dom-ready");
+          originalFetch("version.json", { cache: "no-store" })
             .then(function (response) {
               return response.ok ? response.json() : null;
             })
@@ -374,6 +536,13 @@
               refreshLog();
             });
         }
+        window.setTimeout(function () {
+          if (started) return;
+          timeoutFired = true;
+          step("timeout-15000");
+          probeShell();
+          showFailure();
+        }, 15000);
         if (document.readyState === "loading") {
           document.addEventListener("DOMContentLoaded", discoverAndProbe);
         } else {
@@ -391,6 +560,7 @@
     <link data-trunk rel="copy-file" href="public/icon.svg" />
     <link data-trunk rel="copy-file" href="public/icon-192.png" />
     <link data-trunk rel="copy-file" href="public/icon-512.png" />
+    <link data-trunk rel="copy-file" href="public/sw.js" />
   </head>
   <body>
     <div id="boot" class="boot">
