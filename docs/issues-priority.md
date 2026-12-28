@@ -104,3 +104,11 @@ _Live feedback. One day, one tier._
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
 | [#38](https://github.com/ZhannaM85/blood-pressure/issues/38) | 🔍 Pending validation | App still does not start with VPN on | Follow-up to #28/#30/#32. Load WASM as bytes, fall back to a `.bin` copy, and cache the shell for the next open. |
+
+## Tier 12 — 28 Dec 2026
+
+_Live feedback. One day, one tier._
+
+| # | Status | Issue | Notes |
+|---|--------|-------|-------|
+| [#39](https://github.com/ZhannaM85/blood-pressure/issues/39) | 🔲 Open | Add typical pressure so low alerts are not always shown | Follow-up to #25. Low alert uses systolic below 90 or diastolic below 60. A usual 98/56 keeps the banner on. Let the user set typical SYS/DIA. Keep high alerts on the clinical cutoffs. |
