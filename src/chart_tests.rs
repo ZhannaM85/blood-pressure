@@ -169,3 +169,25 @@ fn axis_ticks_use_shared_dates_and_do_not_overlap() {
         assert_ticks_do_not_overlap(&all);
     }
 }
+
+#[test]
+fn y_ticks_cover_more_than_min_and_max() {
+    let pressure = y_tick_values(42, 140);
+    assert!(pressure.len() >= 5 && pressure.len() <= 7);
+    assert_eq!(pressure.first().copied(), Some(42));
+    assert_eq!(pressure.last().copied(), Some(140));
+
+    let pulse = y_tick_values(65, 97);
+    assert!(pulse.len() >= 5 && pulse.len() <= 7);
+    assert_eq!(pulse.first().copied(), Some(65));
+    assert_eq!(pulse.last().copied(), Some(97));
+
+    let ticks = scale_ticks(42, 140);
+    assert_eq!(ticks.len(), pressure.len());
+    assert!(ticks.windows(2).all(|pair| pair[0].y > pair[1].y));
+
+    let crowded = y_tick_values(70, 141);
+    assert_eq!(crowded.first().copied(), Some(70));
+    assert_eq!(crowded.last().copied(), Some(141));
+    assert!(!crowded.contains(&140), "{crowded:?}");
+}

@@ -71,14 +71,13 @@ pub fn Charts(book: RwSignal<Book>, dict: Memo<Dict>) -> impl IntoView {
                     let pulse_segments = chart.pulse_segments.clone();
                     let points = chart.points.clone();
                     let point_count = points.len();
-                    let pressure_min = chart.pressure_min.to_string();
-                    let pressure_max = chart.pressure_max.to_string();
-                    let pulse_min = chart.pulse_min.to_string();
-                    let pulse_max = chart.pulse_max.to_string();
+                    let pressure_ticks = chart.pressure_ticks.clone();
+                    let pulse_ticks = chart.pulse_ticks.clone();
                     let ticks = chart::pick_axis_ticks(
                         &chart::day_marks(&chart.start, &chart.end),
                         |date| dict.get().format_date(date),
                     );
+                    let axis_mid = (chart::TOP + chart::BOTTOM) / 2.0;
                     view! {
                         <div class="chart-legend">
                             <span class="sys">{move || dict.get().systolic}</span>
@@ -86,13 +85,52 @@ pub fn Charts(book: RwSignal<Book>, dict: Memo<Dict>) -> impl IntoView {
                             <span class="pulse">{move || dict.get().pulse}</span>
                         </div>
                         <div class="chart-wrap">
-                            <svg class="chart-svg" viewBox="0 0 320 242" role="img">
-                                <text class="chart-tick pressure" x="28" y="14" text-anchor="end">{pressure_max}</text>
-                                <text class="chart-tick pressure" x="28" y="178" text-anchor="end">{pressure_min}</text>
-                                <text class="chart-tick pulse" x="296" y="14">{pulse_max}</text>
-                                <text class="chart-tick pulse" x="296" y="178">{pulse_min}</text>
-                                <line class="chart-target" x1="32" x2="292" y1=target_sys y2=target_sys />
-                                <line class="chart-target" x1="32" x2="292" y1=target_dia y2=target_dia />
+                            <svg
+                                class="chart-svg"
+                                viewBox="0 0 320 242"
+                                role="img"
+                                aria-label=move || {
+                                    format!(
+                                        "{} / {}",
+                                        dict.get().chart_pressure,
+                                        dict.get().chart_pulse
+                                    )
+                                }
+                            >
+                                <text
+                                    class="chart-axis pressure"
+                                    transform=format!("rotate(-90 11 {axis_mid})")
+                                    x="11"
+                                    y=axis_mid
+                                    text-anchor="middle"
+                                >
+                                    {move || dict.get().chart_pressure}
+                                </text>
+                                <text
+                                    class="chart-axis pulse"
+                                    transform=format!("rotate(90 309 {axis_mid})")
+                                    x="309"
+                                    y=axis_mid
+                                    text-anchor="middle"
+                                >
+                                    {move || dict.get().chart_pulse}
+                                </text>
+                                {pressure_ticks.into_iter().map(|tick| {
+                                    let y = tick.y;
+                                    let value = tick.value.to_string();
+                                    view! {
+                                        <text class="chart-tick pressure" x="36" y=y + 3.0 text-anchor="end">{value}</text>
+                                    }
+                                }).collect_view()}
+                                {pulse_ticks.into_iter().map(|tick| {
+                                    let y = tick.y;
+                                    let value = tick.value.to_string();
+                                    view! {
+                                        <text class="chart-tick pulse" x="288" y=y + 3.0>{value}</text>
+                                    }
+                                }).collect_view()}
+                                <line class="chart-target" x1=chart::LEFT x2=chart::RIGHT y1=target_sys y2=target_sys />
+                                <line class="chart-target" x1=chart::LEFT x2=chart::RIGHT y1=target_dia y2=target_dia />
                                 {sys_segments.into_iter().map(|d| view! { <path class="chart-line sys" d=d /> }).collect_view()}
                                 {dia_segments.into_iter().map(|d| view! { <path class="chart-line dia" d=d /> }).collect_view()}
                                 {pulse_segments.into_iter().map(|d| view! { <path class="chart-line pulse" d=d /> }).collect_view()}

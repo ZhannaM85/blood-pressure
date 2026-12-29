@@ -4,8 +4,8 @@ use crate::model::{Average, Book, Reading, average, days_between, shift_days};
 
 pub const WIDTH: f32 = 320.0;
 pub const HEIGHT: f32 = 242.0;
-pub const LEFT: f32 = 32.0;
-pub const RIGHT: f32 = 292.0;
+pub const LEFT: f32 = 40.0;
+pub const RIGHT: f32 = 284.0;
 pub const TOP: f32 = 12.0;
 pub const BOTTOM: f32 = 178.0;
 
@@ -41,6 +41,12 @@ pub struct AxisTick {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct ScaleTick {
+    pub value: u16,
+    pub y: f32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct ChartModel {
     pub start: String,
     pub end: String,
@@ -52,6 +58,8 @@ pub struct ChartModel {
     pub pressure_max: u16,
     pub pulse_min: u16,
     pub pulse_max: u16,
+    pub pressure_ticks: Vec<ScaleTick>,
+    pub pulse_ticks: Vec<ScaleTick>,
     pub target_sys_y: f32,
     pub target_dia_y: f32,
 }
@@ -165,7 +173,116 @@ pub fn build(book: &Book, today: &str, range: Option<u16>) -> Option<ChartModel>
         pressure_max,
         pulse_min,
         pulse_max,
+        pressure_ticks: scale_ticks(pressure_min, pressure_max),
+        pulse_ticks: scale_ticks(pulse_min, pulse_max),
     })
+}
+
+pub fn scale_ticks(min: u16, max: u16) -> Vec<ScaleTick> {
+    y_tick_values(min, max)
+        .into_iter()
+        .map(|value| ScaleTick {
+            y: y_of(value, min, max),
+            value,
+        })
+        .collect()
+}
+
+pub fn y_tick_values(min: u16, max: u16) -> Vec<u16> {
+    if max <= min {
+        return vec![min];
+    }
+    let span = max - min;
+    let mut step = tick_step(span);
+    loop {
+        let ticks = ticks_with_step(min, max, step);
+        if (5..=7).contains(&ticks.len()) {
+            return ticks;
+        }
+        if ticks.len() > 7 {
+            let next = next_step(step);
+            if next == step {
+                return thin_ticks(ticks, 7);
+            }
+            step = next;
+            continue;
+        }
+        let smaller = prev_step(step);
+        if smaller == step {
+            return ticks;
+        }
+        step = smaller;
+    }
+}
+
+fn ticks_with_step(min: u16, max: u16, step: u16) -> Vec<u16> {
+    let mut ticks = vec![min];
+    let mut value = min.saturating_add(step - (min % step));
+    if min.is_multiple_of(step) {
+        value = min.saturating_add(step);
+    }
+    while value < max {
+        ticks.push(value);
+        match value.checked_add(step) {
+            Some(next) => value = next,
+            None => break,
+        }
+    }
+    while ticks.len() > 1 && ticks[1].saturating_sub(min).saturating_mul(2) < step {
+        ticks.remove(1);
+    }
+    if ticks.last() != Some(&max) {
+        while ticks.len() > 1
+            && max
+                .saturating_sub(*ticks.last().expect("tick"))
+                .saturating_mul(2)
+                < step
+        {
+            ticks.pop();
+        }
+        ticks.push(max);
+    }
+    ticks
+}
+
+fn thin_ticks(ticks: Vec<u16>, keep: usize) -> Vec<u16> {
+    if ticks.len() <= keep {
+        return ticks;
+    }
+    let last = ticks.len() - 1;
+    (0..keep)
+        .map(|index| ticks[index * last / (keep - 1)])
+        .collect()
+}
+
+fn tick_step(span: u16) -> u16 {
+    match span {
+        0..=20 => 5,
+        21..=50 => 10,
+        51..=120 => 20,
+        121..=220 => 40,
+        _ => 50,
+    }
+}
+
+fn next_step(step: u16) -> u16 {
+    match step {
+        0..=5 => 10,
+        6..=10 => 20,
+        11..=20 => 40,
+        21..=40 => 50,
+        _ => step.saturating_mul(2),
+    }
+}
+
+fn prev_step(step: u16) -> u16 {
+    match step {
+        0..=5 => step,
+        6..=10 => 5,
+        11..=20 => 10,
+        21..=40 => 20,
+        _ => 40,
+    }
 }
 
 pub fn day_marks(start: &str, end: &str) -> Vec<DayMark> {
@@ -334,7 +451,7 @@ pub fn x_of_day(date: &str, start: &str, end: &str) -> f32 {
     LEFT + ((day + 0.5) / span) * (RIGHT - LEFT)
 }
 
-fn y_of(value: u16, min: u16, max: u16) -> f32 {
+pub fn y_of(value: u16, min: u16, max: u16) -> f32 {
     let span = f32::from(max.saturating_sub(min).max(1));
     let ratio = (f32::from(value.saturating_sub(min)) / span).clamp(0.0, 1.0);
     BOTTOM - ratio * (BOTTOM - TOP)

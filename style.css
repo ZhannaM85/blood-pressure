@@ -298,6 +298,13 @@ h1 {
 
 .chart-tick.pulse { fill: #2a5f9e; }
 
+.chart-axis {
+  fill: var(--muted);
+  font-size: 8px;
+}
+
+.chart-axis.pulse { fill: #2a5f9e; }
+
 .chart-target {
   stroke: var(--muted);
   stroke-width: 1;
@@ -318,6 +325,7 @@ h1 {
   .chart-dot.dia { fill: #8dcead; }
   .chart-dot.pulse { fill: #8fb4e8; }
   .chart-tick.pulse { fill: #8fb4e8; }
+  .chart-axis.pulse { fill: #8fb4e8; }
 }
 
 .chart-tooltip {

@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 26,
+        issue: 34,
+        date: "2026-12-29",
+        en: "Charts show more numbers on both scales. The left axis is blood pressure; the right axis is pulse.",
+        ru: "На «Графиках» больше делений на обеих шкалах. Слева давление, справа пульс.",
+    },
+    ReleaseNote {
         version: 25,
         issue: 33,
         date: "2026-12-29",
