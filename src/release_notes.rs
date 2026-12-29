@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 27,
+        issue: 37,
+        date: "2026-12-29",
+        en: "Charts draw a dashed grid so a point is easier to read against the scales.",
+        ru: "На «Графиках» пунктирная сетка помогает читать точку по шкалам.",
+    },
+    ReleaseNote {
         version: 26,
         issue: 34,
         date: "2026-12-29",

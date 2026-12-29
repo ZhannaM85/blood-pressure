@@ -73,10 +73,15 @@ pub fn Charts(book: RwSignal<Book>, dict: Memo<Dict>) -> impl IntoView {
                     let point_count = points.len();
                     let pressure_ticks = chart.pressure_ticks.clone();
                     let pulse_ticks = chart.pulse_ticks.clone();
-                    let ticks = chart::pick_axis_ticks(
-                        &chart::day_marks(&chart.start, &chart.end),
-                        |date| dict.get().format_date(date),
-                    );
+                    let marks = chart::day_marks(&chart.start, &chart.end);
+                    let ticks = chart::pick_axis_ticks(&marks, |date| {
+                        dict.get().format_date(date)
+                    });
+                    let grid_xs: Vec<f32> = marks
+                        .iter()
+                        .filter(|mark| ticks.iter().any(|tick| tick.date == mark.date))
+                        .map(|mark| mark.x)
+                        .collect();
                     let axis_mid = (chart::TOP + chart::BOTTOM) / 2.0;
                     view! {
                         <div class="chart-legend">
@@ -119,6 +124,7 @@ pub fn Charts(book: RwSignal<Book>, dict: Memo<Dict>) -> impl IntoView {
                                     let y = tick.y;
                                     let value = tick.value.to_string();
                                     view! {
+                                        <line class="chart-grid" x1=chart::LEFT x2=chart::RIGHT y1=y y2=y />
                                         <text class="chart-tick pressure" x="36" y=y + 3.0 text-anchor="end">{value}</text>
                                     }
                                 }).collect_view()}
@@ -127,6 +133,11 @@ pub fn Charts(book: RwSignal<Book>, dict: Memo<Dict>) -> impl IntoView {
                                     let value = tick.value.to_string();
                                     view! {
                                         <text class="chart-tick pulse" x="288" y=y + 3.0>{value}</text>
+                                    }
+                                }).collect_view()}
+                                {grid_xs.into_iter().map(|x| {
+                                    view! {
+                                        <line class="chart-grid" x1=x x2=x y1=chart::TOP y2=chart::BOTTOM />
                                     }
                                 }).collect_view()}
                                 <line class="chart-target" x1=chart::LEFT x2=chart::RIGHT y1=target_sys y2=target_sys />
