@@ -69,7 +69,7 @@ pub fn ReadingCard(
     let pulse_id = id("pulse");
     let time_id = id("time");
     let note_id = id("note");
-    let photo_id = id("photo");
+    let photo_id = StoredValue::new(id("photo"));
     let row_date = StoredValue::new(date);
 
     let on_photo = move |event: web_sys::Event| {
@@ -120,25 +120,6 @@ pub fn ReadingCard(
                 <h2>{move || dict.get().slot(period)}</h2>
                 <Show when=move || can_edit>
                     <div class="icon-actions">
-                        <label
-                            class="icon-btn"
-                            class:busy=move || reading_photo.get()
-                            aria-label=move || dict.get().photo
-                            aria-busy=move || reading_photo.get().to_string()
-                        >
-                            <input
-                                id=photo_id.clone()
-                                class="photo-file"
-                                type="file"
-                                accept="image/*"
-                                prop:disabled=move || reading_photo.get()
-                                on:change=on_photo
-                            />
-                            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
-                                <circle cx="12" cy="13" r="3.2" />
-                            </svg>
-                        </label>
                         <Show when=move || !editing.get()>
                             <button
                                 class="icon-btn"
@@ -153,6 +134,25 @@ pub fn ReadingCard(
                             </button>
                         </Show>
                         <Show when=move || editing.get()>
+                            <label
+                                class="icon-btn"
+                                class:busy=move || reading_photo.get()
+                                aria-label=move || dict.get().photo
+                                aria-busy=move || reading_photo.get().to_string()
+                            >
+                                <input
+                                    id=photo_id.get_value()
+                                    class="photo-file"
+                                    type="file"
+                                    accept="image/*"
+                                    prop:disabled=move || reading_photo.get()
+                                    on:change=on_photo
+                                />
+                                <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+                                    <circle cx="12" cy="13" r="3.2" />
+                                </svg>
+                            </label>
                             <button
                                 class="icon-btn"
                                 class:primary=move || dirty.get()

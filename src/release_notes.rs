@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 25,
+        issue: 33,
+        date: "2026-12-29",
+        en: "The camera sits on the edit screen. View cards keep only the pencil.",
+        ru: "Камера теперь на экране правки. На карточках просмотра остаётся только карандаш.",
+    },
+    ReleaseNote {
         version: 24,
         issue: 36,
         date: "2026-12-26",
