@@ -12,7 +12,6 @@ The **initial backlog (Tiers 1–6)** is the planned implementation sequence fro
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#10](https://github.com/ZhannaM85/blood-pressure/issues/10) | 🔍 Pending validation | Epic 9 — Add to Home Screen | Manifest, standalone, light and dark. |
 | [#11](https://github.com/ZhannaM85/blood-pressure/issues/11) | 🔍 Pending validation | Epic 10 — GitHub Pages deploy | `trunk build --release --public-url /blood-pressure/`. |
 
 ## Tier 7 — 13 Dec 2026
