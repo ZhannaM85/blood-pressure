@@ -8,14 +8,6 @@ The **initial backlog (Tiers 1–6)** is the planned implementation sequence fro
 
 ---
 
-## Tier 1 — Foundation
-
-_Empty shell and the reading model. No screens yet._
-
-| # | Status | Issue | Notes |
-|---|--------|-------|-------|
-| [#2](https://github.com/ZhannaM85/blood-pressure/issues/2) | 🔍 Pending validation | Epic 1 — Reading model and on-device storage | One reading per slot per day in `localStorage`. |
-
 ## Tier 2 — Language
 
 _Every later screen takes its copy from this dictionary._
