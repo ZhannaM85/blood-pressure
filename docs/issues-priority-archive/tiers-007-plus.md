@@ -10,6 +10,7 @@ _Live feedback. Open items from this tier stay in the active file._
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
+| [#12](https://github.com/ZhannaM85/blood-pressure/issues/12) | ✅ Done | Add an All choice to PDF export | Fourth button beside 7, 14, and 30 days. Every stored reading. Confirmed on the device 2026-12-31. |
 | [#14](https://github.com/ZhannaM85/blood-pressure/issues/14) | ✅ Done | The phone shows a blank page | Dropped the integrity hashes Safari rejected, and the page says so if the app does not start. Confirmed on the phone 2026-12-13: the log is visible. |
 
 ## Tier 8 — 15 Dec 2026
