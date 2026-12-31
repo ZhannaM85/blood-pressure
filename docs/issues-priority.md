@@ -12,7 +12,6 @@ The **initial backlog (Tiers 1–6)** is the planned implementation sequence fro
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#4](https://github.com/ZhannaM85/blood-pressure/issues/4) | 🔍 Pending validation | Epic 3 — Mobile shell with View and Edit | One column, three panels, no deep links. |
 | [#5](https://github.com/ZhannaM85/blood-pressure/issues/5) | 🔍 Pending validation | Epic 4 — Four daily slots | Type, correct, clear. “2 of 4 today”. |
 
 ## Tier 4 — Review
