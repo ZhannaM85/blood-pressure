@@ -12,7 +12,6 @@ The **initial backlog (Tiers 1–6)** is the planned implementation sequence fro
 
 | # | Status | Issue | Notes |
 |---|--------|-------|-------|
-| [#6](https://github.com/ZhannaM85/blood-pressure/issues/6) | 🔍 Pending validation | Epic 5 — History grouped by day | Newest first. Empty slot is a dash. |
 | [#7](https://github.com/ZhannaM85/blood-pressure/issues/7) | 🔍 Pending validation | Epic 6 — Seven-day average, home target, and status | Default target under 130 and under 80. Disclaimer in both languages. |
 
 ## Tier 5 — Handoff
