@@ -6,6 +6,7 @@ Closed and cancelled rows from the historical backlog.
 
 ## Parts
 
+- [Tiers 1–6](./tiers-001-006.md)
 - [Tiers 7+](./tiers-007-plus.md)
 
 ## Notes
