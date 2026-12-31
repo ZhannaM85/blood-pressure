@@ -8,12 +8,6 @@ The **initial backlog (Tiers 1–6)** is the planned implementation sequence fro
 
 ---
 
-## Tier 5 — Handoff
-
-| # | Status | Issue | Notes |
-|---|--------|-------|-------|
-| [#9](https://github.com/ZhannaM85/blood-pressure/issues/9) | 🔍 Pending validation | Epic 8 — JSON backup and restore | Safety copy. Pages never stores readings. |
-
 ## Tier 6 — Publish
 
 | # | Status | Issue | Notes |
