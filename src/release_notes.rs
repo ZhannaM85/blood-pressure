@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 28,
+        issue: 32,
+        date: "2027-01-01",
+        en: "After the first successful open, the log starts from a saved copy on the phone, even if the network is slow or a file is missing.",
+        ru: "После первого удачного открытия дневник запускается из сохранённой копии на телефоне, даже если сеть медленная или файл не найден.",
+    },
+    ReleaseNote {
         version: 27,
         issue: 37,
         date: "2026-12-29",

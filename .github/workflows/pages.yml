@@ -45,6 +45,9 @@ jobs:
             cp "$wasm" "${wasm%.wasm}.bin"
           done
 
+      - name: Precache the hashed app shell in the service worker
+        run: python3 scripts/inject_precache.py dist
+
       - run: touch dist/.nojekyll
 
       - uses: actions/configure-pages@v5
