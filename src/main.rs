@@ -3,6 +3,8 @@ mod backup;
 mod chart;
 mod charts;
 mod clock;
+#[cfg(test)]
+mod exif;
 mod i18n;
 mod lcd;
 mod model;

@@ -3,7 +3,9 @@
 
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::JsFuture;
-use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageBitmap};
+use web_sys::{
+    CanvasRenderingContext2d, HtmlCanvasElement, ImageBitmap, ImageBitmapOptions, ImageOrientation,
+};
 
 use crate::lcd::{MonitorReading, ReadError, read_rgba};
 
@@ -25,7 +27,12 @@ async fn rgba_from_file(file: &web_sys::File) -> Option<(u32, u32, Vec<u8>)> {
 
 async fn image_bitmap(file: &web_sys::File) -> Option<ImageBitmap> {
     let window = web_sys::window()?;
-    let promise = window.create_image_bitmap_with_blob(file).ok()?;
+    let options = ImageBitmapOptions::new();
+    options.set_image_orientation(ImageOrientation::FromImage);
+    let promise = window
+        .create_image_bitmap_with_blob_and_image_bitmap_options(file, &options)
+        .or_else(|_| window.create_image_bitmap_with_blob(file))
+        .ok()?;
     JsFuture::from(promise)
         .await
         .ok()?
@@ -42,7 +49,7 @@ fn rgba_from_bitmap(bitmap: &ImageBitmap) -> Option<(u32, u32, Vec<u8>)> {
     let scale = (MAX_SIDE as f32 / src_w.max(src_h) as f32).min(1.0);
     let width = ((src_w as f32 * scale).round() as u32).max(1);
     let height = ((src_h as f32 * scale).round() as u32).max(1);
-    let (canvas, context) = canvas_2d(width, height)?;
+    let (_canvas, context) = canvas_2d(width, height)?;
     context
         .draw_image_with_image_bitmap_and_dw_and_dh(
             bitmap,
@@ -52,7 +59,6 @@ fn rgba_from_bitmap(bitmap: &ImageBitmap) -> Option<(u32, u32, Vec<u8>)> {
             f64::from(height),
         )
         .ok()?;
-    let _ = canvas;
     image_data(&context, width, height)
 }
 

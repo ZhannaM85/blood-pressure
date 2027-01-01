@@ -122,6 +122,151 @@ pub fn blur(frame: &Frame) -> Frame {
     out
 }
 
+pub fn glare(frame: &Frame) -> Frame {
+    let mut out = clone_frame(frame);
+    let cx = frame.width as f32 * 0.28;
+    let cy = frame.height as f32 * 0.42;
+    for y in 0..frame.height {
+        for x in 0..frame.width {
+            let dx = x as f32 - cx;
+            let dy = y as f32 - cy;
+            let dist = (dx * dx + dy * dy).sqrt();
+            if dist < 78.0 {
+                let lift = ((78.0 - dist) / 78.0 * 48.0) as u8;
+                let color = get(&out, x, y);
+                put(
+                    &mut out,
+                    x,
+                    y,
+                    [
+                        color[0].saturating_add(lift),
+                        color[1].saturating_add(lift),
+                        color[2].saturating_add(lift),
+                        255,
+                    ],
+                );
+            }
+        }
+    }
+    out
+}
+
+pub fn speckled(frame: &Frame) -> Frame {
+    let mut out = clone_frame(frame);
+    for (index, pixel) in out.rgba.chunks_exact_mut(4).enumerate() {
+        let delta = ((index * 17) % 21) as i16 - 10;
+        pixel[0] = (i16::from(pixel[0]) + delta).clamp(0, 255) as u8;
+        pixel[1] = (i16::from(pixel[1]) + delta).clamp(0, 255) as u8;
+        pixel[2] = (i16::from(pixel[2]) + delta).clamp(0, 255) as u8;
+    }
+    out
+}
+
+pub fn low_contrast(frame: &Frame) -> Frame {
+    let mut out = clone_frame(frame);
+    for pixel in out.rgba.chunks_exact_mut(4) {
+        pixel[0] = (u16::from(pixel[0]) * 2 / 5 + 90) as u8;
+        pixel[1] = (u16::from(pixel[1]) * 2 / 5 + 96) as u8;
+        pixel[2] = (u16::from(pixel[2]) * 2 / 5 + 88) as u8;
+    }
+    out
+}
+
+pub fn perspective(frame: &Frame) -> Frame {
+    let mut out = Frame {
+        width: frame.width,
+        height: frame.height,
+        rgba: vec![0; frame.rgba.len()],
+    };
+    fill(&mut out, 0, 0, frame.width, frame.height, [38, 40, 44, 255]);
+    for y in 0..frame.height {
+        let t = y as f32 / (frame.height.saturating_sub(1).max(1) as f32);
+        let inset = 18.0 + 36.0 * t;
+        let left = inset;
+        let right = frame.width as f32 - 10.0 - inset * 0.4;
+        let span = (right - left).max(1.0);
+        for x in 0..frame.width {
+            let src_x = (x as f32 - left) / span * (frame.width.saturating_sub(1) as f32);
+            if src_x < 0.0 || src_x >= frame.width as f32 - 1.0 {
+                continue;
+            }
+            put(&mut out, x, y, sample_rgba(frame, src_x, y as f32));
+        }
+    }
+    out
+}
+
+pub fn on_clutter(frame: &Frame) -> Frame {
+    let width = frame.width + 160;
+    let height = frame.height + 140;
+    let mut out = Frame {
+        width,
+        height,
+        rgba: vec![0; (width * height * 4) as usize],
+    };
+    for y in 0..height {
+        for x in 0..width {
+            let shade = 70 + ((x * 13 + y * 7) % 50) as u8;
+            put(&mut out, x, y, [shade, shade.saturating_sub(8), 62, 255]);
+        }
+    }
+    fill(&mut out, 18, 22, 70, 18, [40, 40, 44, 255]);
+    fill(
+        &mut out,
+        width - 90,
+        height - 48,
+        64,
+        22,
+        [210, 208, 200, 255],
+    );
+    let ox = 80;
+    let oy = 60;
+    for y in 0..frame.height {
+        for x in 0..frame.width {
+            put(&mut out, ox + x, oy + y, get(frame, x, y));
+        }
+    }
+    out
+}
+
+pub fn rotate90(frame: &Frame) -> Frame {
+    let mut out = Frame {
+        width: frame.height,
+        height: frame.width,
+        rgba: vec![0; frame.rgba.len()],
+    };
+    for y in 0..frame.height {
+        for x in 0..frame.width {
+            put(&mut out, frame.height - 1 - y, x, get(frame, x, y));
+        }
+    }
+    out
+}
+
+pub fn upscale(frame: &Frame, factor: u32) -> Frame {
+    let width = frame.width * factor;
+    let height = frame.height * factor;
+    let mut out = Frame {
+        width,
+        height,
+        rgba: vec![0; (width * height * 4) as usize],
+    };
+    for y in 0..height {
+        for x in 0..width {
+            put(&mut out, x, y, get(frame, x / factor, y / factor));
+        }
+    }
+    out
+}
+
+fn clone_frame(frame: &Frame) -> Frame {
+    Frame {
+        width: frame.width,
+        height: frame.height,
+        rgba: frame.rgba.clone(),
+    }
+}
+
 fn who_bars(frame: &mut Frame) {
     for index in 0..6 {
         let y = 90 + index * 42;

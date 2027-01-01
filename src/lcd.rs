@@ -6,11 +6,13 @@
 use crate::model::validate;
 
 mod decode;
+mod locate;
 mod prep;
 #[cfg(test)]
 mod synth;
 #[cfg(test)]
 mod tests;
+mod tone;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MonitorReading {
@@ -37,16 +39,28 @@ pub fn read_rgba(width: u32, height: u32, rgba: &[u8]) -> Result<MonitorReading,
     }
 
     let (gray, width, height) = prep::downscale_gray(width, height, rgba);
-    let gray = prep::stretch(&gray);
+    let stretched = prep::stretch(&gray);
     let mut saw_implausible = false;
 
-    for angle in [0.0_f32, -6.0, 6.0, -12.0, 12.0, -18.0, 18.0] {
-        let (rotated, rw, rh) = if angle == 0.0 {
-            (gray.clone(), width, height)
-        } else {
-            prep::rotate(&gray, width, height, angle)
-        };
-        match read_gray(&rotated, rw, rh) {
+    if !tone::has_glare(&stretched) {
+        match read_classic(&stretched, width, height) {
+            Ok(reading) => return Ok(reading),
+            Err(ReadError::Implausible) => saw_implausible = true,
+            Err(ReadError::Unreadable) => {}
+        }
+    }
+
+    let mut oriented = gray;
+    let mut ow = width;
+    let mut oh = height;
+    for turn in 0..4 {
+        if turn > 0 {
+            let rotated = locate::rotate90(&oriented, ow, oh);
+            oriented = rotated.0;
+            ow = rotated.1;
+            oh = rotated.2;
+        }
+        match read_oriented(&oriented, ow, oh, turn == 0) {
             Ok(reading) => return Ok(reading),
             Err(ReadError::Implausible) => saw_implausible = true,
             Err(ReadError::Unreadable) => {}
@@ -60,9 +74,90 @@ pub fn read_rgba(width: u32, height: u32, rgba: &[u8]) -> Result<MonitorReading,
     }
 }
 
-fn read_gray(gray: &[u8], width: u32, height: u32) -> Result<MonitorReading, ReadError> {
+fn read_classic(gray: &[u8], width: u32, height: u32) -> Result<MonitorReading, ReadError> {
     let mut saw_implausible = false;
-    for binary in prep::thresholds(gray, width, height) {
+    for angle in [0.0_f32, -6.0, 6.0, -12.0, 12.0, -18.0, 18.0] {
+        let (rotated, rw, rh) = if angle == 0.0 {
+            (gray.to_vec(), width, height)
+        } else {
+            prep::rotate(gray, width, height, angle)
+        };
+        match read_gray(&rotated, rw, rh) {
+            Ok(reading) => return Ok(reading),
+            Err(ReadError::Implausible) => saw_implausible = true,
+            Err(ReadError::Unreadable) => {}
+        }
+    }
+    if saw_implausible {
+        Err(ReadError::Implausible)
+    } else {
+        Err(ReadError::Unreadable)
+    }
+}
+
+fn read_oriented(
+    gray: &[u8],
+    width: u32,
+    height: u32,
+    thorough: bool,
+) -> Result<MonitorReading, ReadError> {
+    let stretched = prep::stretch(gray);
+    let glared = tone::suppress_glare(&stretched, width, height);
+    let mut saw_implausible = false;
+    let angles: &[f32] = if thorough {
+        &[0.0, -6.0, 6.0, -12.0, 12.0, -18.0, 18.0]
+    } else {
+        &[0.0, -8.0, 8.0]
+    };
+    let variants: [&[u8]; 2] = if tone::has_glare(&stretched) {
+        [&glared, &stretched]
+    } else {
+        [&stretched, &glared]
+    };
+    for variant in variants {
+        for (crop, cw, ch) in locate::crops(variant, width, height) {
+            for angle in angles {
+                let (rotated, rw, rh) = if *angle == 0.0 {
+                    (crop.clone(), cw, ch)
+                } else {
+                    prep::rotate(&crop, cw, ch, *angle)
+                };
+                match read_gray_extra(&rotated, rw, rh) {
+                    Ok(reading) => return Ok(reading),
+                    Err(ReadError::Implausible) => saw_implausible = true,
+                    Err(ReadError::Unreadable) => {}
+                }
+            }
+        }
+    }
+    if saw_implausible {
+        Err(ReadError::Implausible)
+    } else {
+        Err(ReadError::Unreadable)
+    }
+}
+
+fn read_gray(gray: &[u8], width: u32, height: u32) -> Result<MonitorReading, ReadError> {
+    read_with(gray, width, height, prep::thresholds(gray, width, height))
+}
+
+fn read_gray_extra(gray: &[u8], width: u32, height: u32) -> Result<MonitorReading, ReadError> {
+    read_with(
+        gray,
+        width,
+        height,
+        prep::extra_binaries(gray, width, height),
+    )
+}
+
+fn read_with(
+    gray: &[u8],
+    width: u32,
+    height: u32,
+    binaries: Vec<Vec<bool>>,
+) -> Result<MonitorReading, ReadError> {
+    let mut saw_implausible = false;
+    for binary in binaries {
         match read_binary(gray, &binary, width, height) {
             Ok(reading) => return Ok(reading),
             Err(ReadError::Implausible) => saw_implausible = true,

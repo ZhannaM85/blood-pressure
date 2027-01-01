@@ -12,6 +12,17 @@ pub(super) fn thresholds(gray: &[u8], width: u32, height: u32) -> Vec<Vec<bool>>
     out
 }
 
+pub(super) fn extra_binaries(gray: &[u8], width: u32, height: u32) -> Vec<Vec<bool>> {
+    let mut out = thresholds(gray, width, height);
+    let otsu = otsu_threshold(gray);
+    out.push(binarize(gray, otsu.saturating_sub(18), false));
+    out.push(binarize(gray, otsu.saturating_add(18), false));
+    for cut in super::tone::extra_thresholds(gray) {
+        out.push(binarize(gray, cut, false));
+    }
+    out
+}
+
 fn binarize(gray: &[u8], threshold: u8, invert: bool) -> Vec<bool> {
     gray.iter()
         .map(|value| {

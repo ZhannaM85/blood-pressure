@@ -27,6 +27,13 @@ pub fn latest_version() -> Option<u32> {
 
 pub const RELEASE_NOTES: &[ReleaseNote] = &[
     ReleaseNote {
+        version: 29,
+        issue: 31,
+        date: "2027-01-01",
+        en: "A photo of the UA-780 screen is more likely to fill systolic, diastolic, and pulse. Check the numbers, then save.",
+        ru: "Фото экрана UA-780 чаще заполняет верхнее, нижнее и пульс. Проверьте числа и сохраните.",
+    },
+    ReleaseNote {
         version: 28,
         issue: 32,
         date: "2027-01-01",
